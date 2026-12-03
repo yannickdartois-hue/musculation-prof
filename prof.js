@@ -228,13 +228,20 @@ async function decoderQR(txt){
   if(m[1]==='1'){if(typeof DecompressionStream!=='function')throw new Error('Cet iPad est trop ancien pour lire ce QR : mettez-le à jour.');b=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())}
   const o=JSON.parse(new TextDecoder().decode(b));if(!o||o.a!=='MUS')throw new Error('QR non reconnu.');return o;
 }
-const MORCEAUX={};
+const MORCEAUX={};let MULTI_FINI=false;
+/* v7.25 (comme en demi-fond) : son débloqué à l'ouverture du scanner (iPad), petit bip par partie, signal fort quand toutes les parties sont lues */
+let AC=null;
+function sonPret(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const b=AC.createBuffer(1,1,22050),s=AC.createBufferSource();s.buffer=b;s.connect(AC.destination);s.start(0)}catch(e){}}
+function ton(f,t0,d,v,type){const o=AC.createOscillator(),g=AC.createGain();o.type=type||'square';o.frequency.value=f;g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(v,t0+0.01);g.gain.setValueAtTime(v,t0+d-0.03);g.gain.exponentialRampToValueAtTime(0.0001,t0+d);o.connect(g);g.connect(AC.destination);o.start(t0);o.stop(t0+d+0.02)}
+function signalComplet(){try{sonPret();const t=AC.currentTime+0.02;[[880,0],[1175,0.17],[1568,0.34],[1568,0.62]].forEach(([f,dt],i)=>ton(f,t+dt,i===3?0.45:0.15,0.8));navigator.vibrate&&navigator.vibrate([200,80,200,80,400])}catch(e){}}
+function signalPartie(){try{sonPret();ton(660,AC.currentTime+0.02,0.09,0.35,'sine')}catch(e){}}
+function signalSimple(){try{sonPret();ton(1046,AC.currentTime+0.02,0.22,0.6,'sine')}catch(e){}}
 async function lireTexteQR(t){
   t=String(t||'').trim();
   const p=/^MUSP:([A-Za-z0-9]+):(\d+)\/(\d+):(.*)$/.exec(t);
   if(p){const [,id,i,n,part]=p,M=MORCEAUX[id]=MORCEAUX[id]||{n:+n,p:{}};M.p[+i]=part;const nb=Object.keys(M.p).length;
-    if(nb<M.n)return {msg:`QR ${nb} sur ${M.n} lu : montrez le suivant.`,partiel:true};
-    t=Array.from({length:M.n},(_,k)=>M.p[k+1]).join('');delete MORCEAUX[id]}
+    if(nb<M.n){signalPartie();const L=[];for(let k=1;k<=M.n;k++)L.push('QR '+k+'/'+M.n+(M.p[k]!=null?' ✓':' : en attente'));return {msg:'… '+L.join(' · ')+'. Montrez le QR qui manque.',partiel:true}}
+    t=Array.from({length:M.n},(_,k)=>M.p[k+1]).join('');delete MORCEAUX[id];MULTI_FINI=true}
   const o=await decoderQR(t);
   if(o.t==='G')return importerGroupe(o,'qr');
   if(o.t==='O')return codeOublie(o);
@@ -272,7 +279,7 @@ function resteScan(){const x=SCX||{c:classeCourante(),s:classeCourante()?seanceA
   const K=elevesClasse(x.c),abs=K.filter(k=>apStatut(x.c,x.s,k,null).s==='a'||(DB.eleves[k]&&DB.eleves[k].abs&&DB.eleves[k].abs[x.s])),m=K.filter(k=>!abs.includes(k)&&!(DB.eleves[k]&&DB.eleves[k].recu&&DB.eleves[k].recu[x.s]));
   return resteBloc(m.map(nomDeK),K.length,x.c+' · '+x.s,abs.length)}
 /* scanner caméra (repris de l'outil prof demi-fond, scan.js) */
-function scanner(onCode,opts){
+function scanner(onCode,opts){sonPret();
   opts=opts||{};const v=document.createElement('div');v.className='scan-voile';
   v.innerHTML=`<div class="scan-fen" role="dialog" aria-modal="true"><h3>${opts.titre||'Scanner un QR code'}</h3><div class="scan-cadre"><video playsinline muted></video><div class="scan-viseur"></div></div>
     <p class="scan-msg">${opts.aide||'Placez le QR code dans le cadre.'}</p><div class="scan-manque" style="margin:4px 0;max-height:24vh;overflow:auto">${opts.reste?opts.reste():''}</div><div class="scan-bas"><span class="scan-compte"></span><button type="button" class="bt noir scan-fin">Terminé</button></div></div>`;
@@ -286,7 +293,8 @@ function scanner(onCode,opts){
     if(video.readyState>=2&&video.videoWidth){const w=video.videoWidth,h=video.videoHeight,k=Math.min(1,720/Math.max(w,h));cv.width=Math.round(w*k);cv.height=Math.round(h*k);ctx.drawImage(video,0,0,cv.width,cv.height);
       const r=window.jsQR(ctx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height,{inversionAttempts:'dontInvert'});
       if(r&&r.data&&(r.data!==dernier||Date.now()-dernierT>4000)){dernier=r.data;dernierT=Date.now();
-        try{const res=await onCode(r.data);if(!res.partiel&&!res.sansCompte)n++;cpt.textContent=n+' binôme'+(n>1?'s':'');message(res.msg,res.doublon?null:true);if(opts.reste){const z=v.querySelector('.scan-manque');if(z)z.innerHTML=opts.reste()}try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}}catch(e){message(e.message||String(e),false)}}}
+        try{MULTI_FINI=false;const res=await onCode(r.data);if(!res.partiel&&!res.sansCompte)n++;cpt.textContent=n+' binôme'+(n>1?'s':'');
+          if(res.partiel){message(res.msg,null);const mm=v.querySelector('.scan-msg');if(mm)mm.className='scan-msg att'}else{if(!res.doublon){MULTI_FINI?signalComplet():signalSimple()}message((MULTI_FINI&&!res.doublon?'✓ Tous les QR lus · ':'')+res.msg,res.doublon?null:true)}if(opts.reste){const z=v.querySelector('.scan-manque');if(z)z.innerHTML=opts.reste()}try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}}catch(e){message(e.message||String(e),false)}}}
     timer=setTimeout(tic,160)}
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){message('La caméra n\'est pas disponible sur cet appareil.',false);return fermer}
   navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false}).then(s=>{if(fini){s.getTracks().forEach(t=>t.stop());return}stream=s;video.srcObject=s;video.play().catch(()=>{});tic()}).catch(()=>message('Autorisez l\'accès à la caméra (réglages), puis réessayez.',false));
