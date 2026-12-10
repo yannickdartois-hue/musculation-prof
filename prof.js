@@ -103,9 +103,24 @@ if(mode==='ajout'){const r=C.map(c=>{const ka=new Set(avant[c].map(cleNomL)),nv=
 }
 
 /* ---------- Vues ---------- */
+/* v1.73 (10/12/2026) : classes tapées par les élèves (« TG06 », « tg 06 »…) → rattacher leurs élèves à la classe importée de Pronote où se trouve leur nom.
+   Séances, charges max, absences, projet : tout est fusionné dans la fiche de la bonne classe (la plus récente gagne séance par séance). */
+function rattachements(){const imp=Object.keys(DB.classes).filter(c=>((DB.classes[c]||{}).eleves||[]).length),P={};
+  Object.entries(DB.eleves).forEach(([k,E])=>{if(!E.classe||imp.includes(E.classe))return;
+    const cible=imp.find(c=>DB.classes[c].eleves.some(n=>cleNomL(n)===cleNomL(E.nom)));if(!cible)return;
+    const id=E.classe+'→'+cible;(P[id]=P[id]||{de:E.classe,vers:cible,k:[]}).k.push(k)});return Object.values(P)}
+function fusionnerEleve(k,cible){const E=DB.eleves[k];if(!E)return;const nomL=DB.classes[cible].eleves.find(n=>cleNomL(n)===cleNomL(E.nom))||E.nom;
+  const k2=cleE(cible,nomL);if(k2===k){E.classe=cible;return}const T=DB.eleves[k2];
+  if(!T){E.classe=cible;E.nom=nomL;DB.eleves[k2]=E;delete DB.eleves[k];return}
+  Object.keys(E.seances||{}).forEach(S=>{const a=(E.recu||{})[S],b=(T.recu||{})[S];if(!b||((a&&a.ts)||0)>(b.ts||0)){T.seances[S]=E.seances[S];if(a)T.recu[S]=a;if(E.abs&&E.abs[S])T.abs[S]=E.abs[S]}});
+  Object.entries(E.rm||{}).forEach(([at,r])=>{const o=T.rm[at];if(!o||(r.hist||[]).length>(o.hist||[]).length)T.rm[at]=r});
+  if((E.maj||0)>(T.maj||0)){['projet','choix','afl','tests','tirage'].forEach(x=>{if(E[x]!=null)T[x]=E[x]});T.maj=E.maj}
+  T.ajust=(T.ajust||[]).concat((E.ajust||[]).filter(a=>!(T.ajust||[]).some(b=>b.S===a.S)));delete DB.eleves[k]}
 function vClasses(){
   const C=Object.keys(DB.classes).sort(),c=DB.classes[DB.classe]?DB.classe:C[0],L=c?DB.classes[c]:null;DB.classe=c||'';
-  return `<h2>Classes</h2>
+  const RA=rattachements();
+  return `<h2>Classes</h2>${RA.length?`<section class="carte act"><h3>🔗 Classes tapées par les élèves</h3><p class="small">Ces élèves se sont inscrits avec une autre classe que ta liste Pronote. Rattache-les : leurs séances et leurs charges max rejoignent leur fiche, la petite classe disparaît.</p>
+   ${RA.map(r=>`<p><button type="button" class="bt act" data-act="rattacher" data-v="${esc(r.de)}" data-cible="${esc(r.vers)}">Rattacher ${r.k.length} élève${r.k.length>1?'s':''} de « ${esc(r.de)} » à ${esc(r.vers)}</button></p>`).join('')}</section>`:''}
   <section class="carte"><h3>Importer une liste Pronote</h3><p class="small">Fichier xlsx, xls ou csv exporté de Pronote (ou le fichier fait par « Mes classes » du portail). Avec une colonne « Classe », plusieurs classes d'un coup. Pour un <b>groupe de Terminale</b>, écrivez son nom : il remplace la classe Pronote.</p>
    <div class="rangee"><input id="impNom" type="text" placeholder="Nom du groupe (facultatif), ex. TG-muscu-1" style="max-width:340px"><label class="bt act">📂 Choisir le fichier<input id="impFic" type="file" accept=".xlsx,.xls,.csv,.txt" multiple hidden></label></div>
    <details><summary>Ou coller des noms (un par ligne, « Prénom NOM »)</summary><textarea id="impTxt" rows="5" placeholder="Léa MARTIN&#10;Hugo BERNARD"></textarea><button type="button" class="bt" data-act="coller">Ajouter ces élèves</button></details></section>
@@ -874,6 +889,9 @@ document.addEventListener('click',async ev=>{
       fen(`<h3>📲 Charges max de ${esc(E.nom)}</h3><div class="qrbox">${svg}</div><p class="small">Dans l'appli élève : onglet <b>Charges max</b> → « 📷 Récupérer mes charges max ». ${Object.keys(rm).length} charge(s). Une charge déjà dans le carnet n'est remplacée que si celle-ci est plus complète.</p><p><button type="button" class="bt" data-fermer>Fermer</button></p>`);break}
     case 'qrpuiss': qrPuissance(c);break;
     case 'affiche': affiche(c);break;
+    case 'rattacher':{const r=rattachements().find(x=>x.de===d.v&&x.vers===d.cible);if(!r)break;
+      if(!confirm('Rattacher '+r.k.length+' élève(s) de « '+r.de+' » à '+r.vers+' ? Leurs séances et charges max sont gardées.'))break;
+      r.k.forEach(k=>fusionnerEleve(k,r.vers));sauver();toast(r.k.length+' élève(s) rattaché(s) à '+r.vers);rendre();break}
     case 'supprClasse': if(confirm('Supprimer la classe '+c+' ? Les séances reçues restent dans les fiches.')){delete DB.classes[c];DB.classe='';sauver();rendre()}break;
     case 'scanner': {let n0=0;SCX=null;scanner(async txt=>{const r=await lireTexteQR(txt);if(!r.partiel&&!r.doublon){n0++;sauver()}return r},{titre:'QR de séance des binômes',aide:'Montrez les QR un par un devant la caméra.',reste:resteScan,onClose:()=>{sauver();rendre();if(n0)toast(n0+' binôme(s) reçu(s)')}});break}
     case 'reprendre': {let n=0;elevesClasse(c).forEach(k=>{const E=DB.eleves[k],m=maxRep(repDe(k));if(!E||!m)return;const N=DB.notes[k]=DB.notes[k]||{};
