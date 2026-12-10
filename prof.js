@@ -233,6 +233,8 @@ const MORCEAUX={};let MULTI_FINI=false;
 let AC=null;
 function sonPret(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const b=AC.createBuffer(1,1,22050),s=AC.createBufferSource();s.buffer=b;s.connect(AC.destination);s.start(0)}catch(e){}}
 function ton(f,t0,d,v,type){const o=AC.createOscillator(),g=AC.createGain();o.type=type||'square';o.frequency.value=f;g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(v,t0+0.01);g.gain.setValueAtTime(v,t0+d-0.03);g.gain.exponentialRampToValueAtTime(0.0001,t0+d);o.connect(g);g.connect(AC.destination);o.start(t0);o.stop(t0+d+0.02)}
+/* v1.5 : QR déjà reçu — 2 bips graves, message bleu bien visible (on passe au groupe suivant) */
+function signalDoublon(){try{sonPret();const t=AC.currentTime+0.02;ton(440,t,0.12,0.7);ton(440,t+0.2,0.12,0.7)}catch(e){}}
 function signalComplet(){try{sonPret();const t=AC.currentTime+0.02;[[880,0],[1175,0.17],[1568,0.34],[1568,0.62]].forEach(([f,dt],i)=>ton(f,t+dt,i===3?0.45:0.15,0.8));navigator.vibrate&&navigator.vibrate([200,80,200,80,400])}catch(e){}}
 function signalPartie(){try{sonPret();ton(660,AC.currentTime+0.02,0.09,0.35,'sine')}catch(e){}}
 function signalSimple(){try{sonPret();ton(1046,AC.currentTime+0.02,0.22,0.6,'sine')}catch(e){}}
@@ -294,7 +296,7 @@ function scanner(onCode,opts){sonPret();
       const r=window.jsQR(ctx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height,{inversionAttempts:'dontInvert'});
       if(r&&r.data&&(r.data!==dernier||Date.now()-dernierT>4000)){dernier=r.data;dernierT=Date.now();
         try{MULTI_FINI=false;const res=await onCode(r.data);if(!res.partiel&&!res.sansCompte)n++;cpt.textContent=n+' binôme'+(n>1?'s':'');
-          if(res.partiel){message(res.msg,null);const mm=v.querySelector('.scan-msg');if(mm)mm.className='scan-msg att'}else{if(!res.doublon){MULTI_FINI?signalComplet():signalSimple()}message((MULTI_FINI&&!res.doublon?'✓ Tous les QR lus · ':'')+res.msg,res.doublon?null:true)}if(opts.reste){const z=v.querySelector('.scan-manque');if(z)z.innerHTML=opts.reste()}try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}}catch(e){message(e.message||String(e),false)}}}
+          if(res.partiel){message(res.msg,null);const mm=v.querySelector('.scan-msg');if(mm)mm.className='scan-msg att'}else{if(!res.doublon){MULTI_FINI?signalComplet():signalSimple()}else signalDoublon();message((MULTI_FINI&&!res.doublon?'✓ Tous les QR lus · ':'')+res.msg,res.doublon?null:true);if(res.doublon){const mm=v.querySelector('.scan-msg');if(mm)mm.className='scan-msg dbl'}}if(opts.reste){const z=v.querySelector('.scan-manque');if(z)z.innerHTML=opts.reste()}try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}}catch(e){message(e.message||String(e),false)}}}
     timer=setTimeout(tic,160)}
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){message('La caméra n\'est pas disponible sur cet appareil.',false);return fermer}
   navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false}).then(s=>{if(fini){s.getTracks().forEach(t=>t.stop());return}stream=s;video.srcObject=s;video.play().catch(()=>{});tic()}).catch(()=>message('Autorisez l\'accès à la caméra (réglages), puis réessayez.',false));
