@@ -629,7 +629,12 @@ function vAccueil(){
   const al=alertes(c),inc=new Set(al.filter(a=>a.g===2).map(a=>a.k)).size;
   const notes=K.filter(k=>{const N=DB.notes[k]||{};return N.prod==null||N.anal==null||N.a2==null||N.a3==null}).length;
   const pr=E.map(progRM).filter(Boolean).map(p=>p.moy).sort((a,b)=>a-b),med=pr.length?pr[Math.floor(pr.length/2)]:null;
+  const Sj=seanceAppelMu(c);
   return `<h2>Tableau de bord</h2>${choixClasse()}<p class="muted">${esc(c)} · cycle de 9 séances</p>
+   <section class="carte act debut-cours"><h3>🔔 Cours du jour · ${esc(Sj||'')}</h3><div class="dc-l">
+    <button type="button" class="bt act" data-act="qr"><b>①</b> ▦ QR du jour<small>à afficher en arrivant</small></button>
+    <button type="button" class="bt" data-vue="appel"><b>②</b> 📋 Appel<small>absents et inaptes</small></button>
+    <button type="button" class="bt noir" data-act="scanner"><b>③</b> 📷 Scanner les QR<small>en fin de cours</small></button></div></section>
    <div class="tuiles">${tuile(K.length,'élèves','eleves')}${tuile(tr+' / '+K.length,'ont transmis au moins une séance','recevoir',tr<K.length)}
     ${tuile(der?der.S:'—',der?'dernière séance reçue · '+esc(der.date||''):'aucune séance reçue','recevoir')}${tuile(av,'avancement du cycle (séance reçue par la classe)','seance')}
     ${tuile(inc,'élève(s) au suivi incomplet','pilotage',inc>0)}${tuile(notes,'évaluation(s) à renseigner','note',notes>0)}
@@ -695,7 +700,7 @@ function vFiche(){
      <div class="tbw"><table class="tb small"><tr><th>Exercice</th><th>Séries × rép.</th><th>%</th><th>Charge prévue</th></tr>${(pj.exos||[]).map(x=>{const r=E.rm[x.at],a=ATELIERS.find(z=>z.id===x.at),ch=r&&x.pct&&a?chargeReelle(a.support,r.cm*x.pct/100):null;return `<tr><td>${esc(nomA(x.at))}</td><td>${x.series} × ${x.reps}</td><td>${x.pct||'—'}</td><td>${ch?fKg(ch.charge):'—'}</td></tr>`}).join('')}</table></div>
      ${(E.ajust||[]).length?`<p class="small"><b>Ajustements</b> : ${E.ajust.map(a=>`${a.S} ${esc(nomA(a.at))} : ${esc(a.txt||'')}${a.pourquoi?' (« '+esc(a.pourquoi)+' »)':''}`).join(' · ')}</p>`:''}`:'<p class="muted small">Pas encore de projet (S7).</p>'}
      <p class="small">Répartition AFL2/AFL3 : <b>${esc(rep||'pas encore choisie')}</b>${N.rep?' (figée le jour de l\'épreuve)':''}</p></section>
-   <section class="carte"><h3>Charges de référence</h3>${sauts.length?`<p class="alerte small">⚠️ ${sauts.map(s=>`${esc(nomA(s.at))} +${Math.round(s.p*100)} % en ${esc(s.a.S||s.a.date||'')}`).join(' · ')} : erreur de saisie ou surestimation ?</p>`:''}
+   <section class="carte"><h3>Charges de référence</h3>${rm.length?`<p class="noprint"><button type="button" class="bt act" data-act="qrrm">📲 QR de ses charges max</button> <span class="small muted">à faire scanner si l'élève a changé de téléphone ou de groupe (appli élève → Charges max → Récupérer)</span></p>`:''}${sauts.length?`<p class="alerte small">⚠️ ${sauts.map(s=>`${esc(nomA(s.at))} +${Math.round(s.p*100)} % en ${esc(s.a.S||s.a.date||'')}`).join(' · ')} : erreur de saisie ou surestimation ?</p>`:''}
      ${rm.length?`<div class="tbw"><table class="tb small"><tr><th>Exercice</th><th>Évolution (séance · charge max · origine)</th><th></th></tr>${rm.map(([at,r])=>{const h=histRM(r);return `<tr><td>${esc(nomA(at))}${r.dix?`<br><span class="muted">10 RM ${fKg(r.dix)}</span>`:''}</td><td>${h.map(x=>`${esc(x.S||x.date||'')} ${fKg(x.cm)} <span class="muted">(${esc(MODE_TXT[x.mode]||x.mode||'')})</span>`).join(' → ')}${h.length>1?` · <b>${h[h.length-1].cm>=h[0].cm?'+':''}${Math.round(100*(h[h.length-1].cm/h[0].cm-1))} %</b>`:''}</td><td>${svgRM(h)}</td></tr>`}).join('')}</table></div>`:'<p class="muted small">Aucune.</p>'}</section>
    <section class="carte"><h3>Ce que montrent ses saisies (S4 à S8)</h3><p><b>AFL2 · s'entraîner</b> ${degTxt(a2.deg)}<br><span class="small">${esc(a2.faits)}</span></p><p><b>AFL3 · coopérer</b> ${degTxt(a3.deg)}<br><span class="small">${esc(a3.faits)}</span></p>
      ${conseilsDe(E).filter(x=>x.av.conseil).length?`<details><summary>Ses conseils au partenaire</summary><ul class="small">${conseilsDe(E).filter(x=>x.av.conseil).map(x=>`<li>${x.S} · ${esc(pre(x.P.nom))} · ${esc(nomA(x.at))} : « ${esc(x.av.conseil)} »${x.x.aide?` (${x.x.aide==='1'?'utile':'pas utile'})`:''}</li>`).join('')}</ul></details>`:''}</section>
@@ -863,6 +868,10 @@ document.addEventListener('click',async ev=>{
   switch(d.act){
     case 'coller': await importerListe([], $('#impTxt').value, $('#impNom').value.trim()||prompt('Nom de la classe ou du groupe :')||'');break;
     case 'qr': montrerQR(c);break;
+    case 'qrrm':{const E=DB.eleves[DB.eleve];if(!E)break;   /* v1.6 : QR des charges max d'un élève (historique limité aux 3 dernières valeurs) */
+      const rm={};Object.entries(E.rm||{}).forEach(([at,r])=>{r=rmLong(r);if(r&&r.cm)rm[at]=[r.cm,r.dix||0,r.mode||'',r.S||'',r.date||'',(r.hist||[]).slice(-3).map(h=>[h.cm,h.S||'',h.date||'',h.mode||''])]});
+      const txt=await encoderQR({a:'MUS',v:1,t:'RM',c:E.classe||'',e:E.nom,rm});let svg;try{svg=svgQR(txt)}catch(e){svg='<p class="alerte">Trop de données pour un QR.</p>'}
+      fen(`<h3>📲 Charges max de ${esc(E.nom)}</h3><div class="qrbox">${svg}</div><p class="small">Dans l'appli élève : onglet <b>Charges max</b> → « 📷 Récupérer mes charges max ». ${Object.keys(rm).length} charge(s). Une charge déjà dans le carnet n'est remplacée que si celle-ci est plus complète.</p><p><button type="button" class="bt" data-fermer>Fermer</button></p>`);break}
     case 'qrpuiss': qrPuissance(c);break;
     case 'affiche': affiche(c);break;
     case 'supprClasse': if(confirm('Supprimer la classe '+c+' ? Les séances reçues restent dans les fiches.')){delete DB.classes[c];DB.classe='';sauver();rendre()}break;
