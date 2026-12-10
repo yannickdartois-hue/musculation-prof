@@ -307,14 +307,14 @@ function scanner(onCode,opts){sonPret();
   v.querySelector('.scan-fin').onclick=fermer;
   const message=(t,ok)=>{msg.textContent=t;msg.className='scan-msg'+(ok===true?' ok':ok===false?' err':'')};
   async function tic(){if(fini)return;
-    if(video.readyState>=2&&video.videoWidth){const w=video.videoWidth,h=video.videoHeight,k=Math.min(1,720/Math.max(w,h));cv.width=Math.round(w*k);cv.height=Math.round(h*k);ctx.drawImage(video,0,0,cv.width,cv.height);
-      const r=window.jsQR(ctx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height,{inversionAttempts:'dontInvert'});
+    if(video.readyState>=2&&video.videoWidth){let r=null;if(window.EPSLecteur){const t0=await EPSLecteur.lire(video);if(t0)r={data:t0}}else{const w=video.videoWidth,h=video.videoHeight,k=Math.min(1,720/Math.max(w,h));cv.width=Math.round(w*k);cv.height=Math.round(h*k);ctx.drawImage(video,0,0,cv.width,cv.height);
+      r=window.jsQR(ctx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height,{inversionAttempts:'dontInvert'})}
       if(r&&r.data&&(r.data!==dernier||Date.now()-dernierT>4000)){dernier=r.data;dernierT=Date.now();
         try{MULTI_FINI=false;const res=await onCode(r.data);if(!res.partiel&&!res.sansCompte)n++;cpt.textContent=n+' binôme'+(n>1?'s':'');
           if(res.partiel){message(res.msg,null);const mm=v.querySelector('.scan-msg');if(mm)mm.className='scan-msg att'}else{if(!res.doublon){MULTI_FINI?signalComplet():signalSimple()}else signalDoublon();message((MULTI_FINI&&!res.doublon?'✓ Tous les QR lus · ':'')+res.msg,res.doublon?null:true);if(res.doublon){const mm=v.querySelector('.scan-msg');if(mm)mm.className='scan-msg dbl'}}if(opts.reste){const z=v.querySelector('.scan-manque');if(z)z.innerHTML=opts.reste()}try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}}catch(e){message(e.message||String(e),false)}}}
     timer=setTimeout(tic,160)}
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){message('La caméra n\'est pas disponible sur cet appareil.',false);return fermer}
-  navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false}).then(s=>{if(fini){s.getTracks().forEach(t=>t.stop());return}stream=s;video.srcObject=s;video.play().catch(()=>{});tic()}).catch(()=>message('Autorisez l\'accès à la caméra (réglages), puis réessayez.',false));
+  (window.EPSLecteur?EPSLecteur.camera():navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false})).then(s=>{if(fini){s.getTracks().forEach(t=>t.stop());return}stream=s;video.srcObject=s;video.play().catch(()=>{});tic()}).catch(e=>message(window.EPSLecteur?EPSLecteur.erreur(e):'Autorisez l\'accès à la caméra (réglages), puis réessayez.',false));
   return fermer;
 }
 
