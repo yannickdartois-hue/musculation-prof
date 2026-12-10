@@ -52,7 +52,7 @@ function lireLignes(rows,classeDefaut){
     else if(iEl>=0)n=decouperNom(r[iEl]);
     else if(hi<0)n=decouperNom(r[0]);
     if(!n||/^(total|effectif)/i.test(n))return;
-    const c=classeDefaut||(iCl>=0&&r[iCl]);if(!c)return; /* nom écrit = groupe : remplace la classe Pronote (groupes de Terminale) */
+    const c=classeDefaut||(iCl>=0&&r[iCl]);if(!c)return;if(classeDefaut&&iCl>=0&&r[iCl]&&window.EPSCours&&EPSCours.pronoteNote)EPSCours.pronoteNote(classeDefaut,n.trim(),r[iCl]); /* nom écrit = groupe : remplace la classe Pronote (groupes de Terminale) */
     (out[c]=out[c]||new Set()).add(n.trim());
   });
   return out;
@@ -122,14 +122,14 @@ function vClasses(){
   return `<h2>Classes</h2>${RA.length?`<section class="carte act"><h3>🔗 Classes tapées par les élèves</h3><p class="small">Ces élèves se sont inscrits avec une autre classe que ta liste Pronote. Rattache-les : leurs séances et leurs charges max rejoignent leur fiche, la petite classe disparaît.</p>
    ${RA.map(r=>`<p><button type="button" class="bt act" data-act="rattacher" data-v="${esc(r.de)}" data-cible="${esc(r.vers)}">Rattacher ${r.k.length} élève${r.k.length>1?'s':''} de « ${esc(r.de)} » à ${esc(r.vers)}</button></p>`).join('')}</section>`:''}
   <section class="carte"><h3>Importer une liste Pronote</h3><p class="small">Fichier xlsx, xls ou csv exporté de Pronote (ou le fichier fait par « Mes classes » du portail). Avec une colonne « Classe », plusieurs classes d'un coup. Pour un <b>groupe de Terminale</b>, écrivez son nom : il remplace la classe Pronote.</p>
-   <div class="rangee"><input id="impNom" type="text" placeholder="Nom du groupe (facultatif), ex. TG-muscu-1" style="max-width:340px"><label class="bt act">📂 Choisir le fichier<input id="impFic" type="file" accept=".xlsx,.xls,.csv,.txt" multiple hidden></label></div>
+   <div class="rangee"><input id="impNom" type="text" placeholder="Nom du groupe (Terminale), ex. Term13h — vide en Seconde" style="max-width:340px"><label class="bt act">📂 Choisir le fichier<input id="impFic" type="file" accept=".xlsx,.xls,.csv,.txt" multiple hidden></label></div>
    <details><summary>Ou coller des noms (un par ligne, « Prénom NOM »)</summary><textarea id="impTxt" rows="5" placeholder="Léa MARTIN&#10;Hugo BERNARD"></textarea><button type="button" class="bt" data-act="coller">Ajouter ces élèves</button></details></section>
   ${C.length?`<div class="puces">${C.map(x=>`<button type="button" class="${x===c?'ici':''}" data-classe="${esc(x)}">${esc(x)} <small>${DB.classes[x].eleves.length}</small></button>`).join('')}</div>`:'<p class="muted">Aucune classe pour l\'instant.</p>'}
   ${L?`<section class="carte act"><h3>${esc(c)} · ${L.eleves.length} élèves</h3>
    <div class="rangee"><button type="button" class="bt act" data-act="qr">▦ QR de la classe</button><button type="button" class="bt noir" data-act="qrpuiss">⚡ QR Niveau confirmé</button><button type="button" class="bt" data-act="affiche">🖨 Affiche du premier cours</button></div>
    <p class="small muted">Les binômes scannent le QR de la classe dans l'appli élève : la liste des noms s'affiche, ils choisissent les leurs. Le QR affiché un jour de cours ouvre aussi la séance du jour (choisie sous le QR). « ⚡ QR Niveau confirmé » : à montrer au binôme qui passe au niveau confirmé en puissance.</p>
    <label class="ch" for="lien">Lien du dépôt Nuage de la classe (facultatif)</label><input id="lien" type="url" value="${esc(L.lien||'')}" placeholder="https://nuage03.apps.education.fr/s/…">
-   <details><summary>Liste des élèves</summary><ol class="liste">${L.eleves.map(n=>`<li>${esc(n)}</li>`).join('')}</ol></details>
+   ${window.EPSCours&&EPSCours.pronoteResume?EPSCours.pronoteResume(c):''}<details><summary>Liste des élèves</summary><ol class="liste">${L.eleves.map(n=>`<li>${esc(n)}${window.EPSCours&&EPSCours.pronoteTag?EPSCours.pronoteTag(c,n):''}</li>`).join('')}</ol></details>
    <p><button type="button" class="lien danger" data-act="supprClasse">Supprimer cette classe</button></p></section>`:''}
   ${DEMO?'':`<section class="carte"><h3>Démonstration</h3><p class="small muted">Pour découvrir l'outil avec une classe fictive. Rien n'est enregistré : vos vraies classes et carnets ne sont pas touchés.</p><a class="bt" href="?demo">🎭 Ouvrir la démo</a></section>`}`;
 }
@@ -782,7 +782,7 @@ function vPilotage(){const c=classeCourante();if(!c)return '<h2>Pilotage</h2>';c
   return `<h2>Pilotage · ${esc(c)}</h2>${choixClasse()}<p class="small muted">À régler avant la S9 : QR manquants, répartition non choisie, charges de référence manquantes, sauts de charge suspects, absences.</p>
    ${A.length?`<div class="tbw"><table class="tb"><tr><th>Élève</th><th>À vérifier</th></tr>${A.sort((a,b)=>b.g-a.g||triNom(a.nom,b.nom)).map(a=>`<tr><td>${DB.eleves[a.k]?`<button type="button" class="lien" data-fiche="${esc(a.k)}">${esc(a.nom)}</button>`:esc(a.nom)}</td><td class="${a.g===2?'':'muted'}">${a.g===2?'⚠️ ':''}${esc(a.t)}</td></tr>`).join('')}</table></div>`:'<p class="ok">Rien à signaler.</p>'}`}
 /* ---------- Exports ---------- */
-function csv(L){return '﻿'+L.map(l=>l.map(v=>{v=v==null?'':String(v);if(typeof v==='string'&&/^\d+\.\d+$/.test(v))v=v.replace('.',',');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(';')).join('\r\n')}
+function csv(L){L=window.EPSCours&&EPSCours.colPronote?EPSCours.colPronote(L):L;return '﻿'+L.map(l=>l.map(v=>{v=v==null?'':String(v);if(typeof v==='string'&&/^\d+\.\d+$/.test(v))v=v.replace('.',',');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(';')).join('\r\n')}
 function exporter(type){const c=classeCourante();if(!c)return toast('Choisissez une classe.');const K=elevesClasse(c),j=EPSCode.jour(),f=c.replace(/[^\w-]+/g,'');
   if(type==='notes'){const L=[['Classe','Élève','Répartition AFL2/AFL3','AFL1 Produire','AFL1 Analyser','AFL1 /12','AFL2','AFL3','Total /20','Contrôle','Justification AFL2','Justification AFL3','Appréciation']];
     K.forEach(k=>{const N=DB.notes[k]||{},E=DB.eleves[k],t=totalDe(k);L.push([c,nomDeK(k),repDe(k),N.prod,N.anal,num(N.prod)!=null&&num(N.anal)!=null?+N.prod+ +N.anal:'',N.a2,N.a3,t.tot,t.err,E?indicAFL2(E).faits:'',E?indicAFL3(E).faits:'',N.appr||''])});
