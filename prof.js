@@ -144,10 +144,12 @@ const SQR={
     const v=b.dataset.sqr,i=v.lastIndexOf('|'),c=v.slice(0,i);SQR.ecrire(app,c,v.slice(i+1));document.querySelectorAll('.qr-plein,.voile').forEach(x=>{if(x.contains(b))x.remove()});rouvrir(c)},true)}
 };
 SQR.brancher('mup',c=>montrerQR(c),c=>{const L=DB.classes[c];if(!L)return;if(!L.cc){L.cc=EPSCode.nouvelleCle();sauver()}EPSCode.preparer({app:'mup',classe:c,cle:L.cc,titre:'Musculation',seances:SEANCES.map(s=>({v:s.id,n:s.id+' · '+s.titre})),qr:async cj=>(await qrClasse(c,cj)).svg})});
-async function qrClasse(c,cjForce){
+/* 11/12/2026 : le QR du cours devient « léger » (classe + clé + séance du jour) : 41-49 carrés de côté au lieu de 77-85,
+   lisible par tous les téléphones. Le QR « complet » (liste + lien du Nuage) sert seulement à l'inscription (nouveaux téléphones, affiche). */
+async function qrClasse(c,cjForce,complet){
   const L=DB.classes[c];if(!L.cc){L.cc=EPSCode.nouvelleCle();sauver()}
   const cj=cjForce||await EPSCode.cjDuJour('mup',c,L.cc,undefined,SEANCES.map(s=>s.id));
-  const txt=await encoderQR({a:'MUS',v:1,t:'C',c,l:L.eleves,u:L.lien||'',cc:L.cc,cj,ts:Math.round(Date.now()/1000)});
+  const txt=await encoderQR(complet?{a:'MUS',v:1,t:'C',c,l:L.eleves,u:L.lien||'',cc:L.cc,cj,ts:Math.round(Date.now()/1000)}:{a:'MUS',v:1,t:'C',c,cc:L.cc,cj});
   let svg;try{svg=svgQR(txt)}catch(e){svg='<p class="alerte">Liste trop longue pour un seul QR.</p>'}
   return {svg,cj};
 }
@@ -157,12 +159,15 @@ async function qrPuissance(c){
   const d=EPSCode.jour(),txt=await encoderQR({a:'MUS',v:1,t:'P',c,d,k:await EPSCode.code(L.cc,c,d,'PUISS')});
   fen(`<h2>⚡ Niveau confirmé · ${esc(c)}</h2><p>Montrez ce QR <b>au binôme</b> qui passe au niveau confirmé : dans son carnet, « Le professeur débloque » → scanner. Valable aujourd’hui seulement.</p><div class="qrbox">${svgQR(txt)}</div><button type="button" class="bt" data-fermer>Fermer</button>`,true);
 }
-async function montrerQR(c){
-  const {svg,cj}=await qrClasse(c);
-  fen(`<h2>Classe ${esc(c)} · musculation</h2><p>Appli élève : <b>📷 QR de la classe</b>.</p>${SQR.html('mup',c,SEANCES.map(s=>({v:s.id,n:s.id+' · '+s.titre,c:s.id})))}<div class="qrbox">${svg}</div><button type="button" class="bt" data-fermer>Fermer</button>`,true);
+async function montrerQR(c,complet){
+  const {svg,cj}=await qrClasse(c,undefined,complet);
+  fen(`<h2>Classe ${esc(c)} · musculation</h2><p>${complet?'<b>QR d’inscription</b> (liste de la classe) : pour un <b>nouveau téléphone</b> ou un nouveau binôme. Il ouvre aussi la séance du jour.':'<b>QR du cours</b> : ouvre la séance du jour. Appli élève : <b>📷 QR du cours</b>.'}</p>${SQR.html('mup',c,SEANCES.map(s=>({v:s.id,n:s.id+' · '+s.titre,c:s.id})))}<div class="qrbox">${svg}</div>
+   <p><button type="button" class="bt" data-qrins="${esc(c)}|${complet?'':'1'}">${complet?'← Revenir au QR du cours (plus facile à lire)':'📋 Nouveau téléphone ? QR d’inscription (avec la liste)'}</button></p><button type="button" class="bt" data-fermer>Fermer</button>`,true);
 }
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-qrins]');if(!b)return;e.preventDefault();e.stopPropagation();
+  const v=b.dataset.qrins,i=v.lastIndexOf('|');document.querySelectorAll('.qr-plein,.voile').forEach(x=>{if(x.contains(b))x.remove()});montrerQR(v.slice(0,i),v.slice(i+1)==='1')},true);
 async function affiche(c){
-  const {svg}=await qrClasse(c),a=document.createElement('div');a.id='affiche';
+  const {svg}=await qrClasse(c,undefined,true),a=document.createElement('div');a.id='affiche';
   a.innerHTML=`<h1>Musculation · premier cours · ${esc(c)}</h1><div class="aff2">
    <div><h2>① Installer l'appli</h2>${svgQR(URL_APP)}<ol><li>Scannez ce QR avec <b>l'appareil photo</b>.</li><li>Ajoutez l'appli à l'<b>écran d'accueil</b> (iPhone : Partager → « Sur l'écran d'accueil » ; Android : ⋮ → « Installer »).</li><li>Ouvrez l'appli avec son icône.</li></ol></div>
    <div><h2>② Entrer dans la classe</h2>${svg}<ol><li>Dans l'appli : « 📷 QR de la classe ».</li><li>« Nouveau binôme » : touchez vos deux noms dans la liste.</li><li>Choisissez un code secret à 4 chiffres (notez-le !).</li></ol></div></div>
