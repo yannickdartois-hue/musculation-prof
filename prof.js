@@ -810,8 +810,8 @@ function vSauvegarde(){const V=vieux();
    ${V.length?`<section class="carte"><h3>📦 Archiver l'année passée</h3><p class="small">${V.length} élève(s) n'ont reçu aucune séance cette année scolaire. Téléchargez l'archive, puis retirez-les de l'iPad pour garder de la place.</p><button type="button" class="bt" data-act="archiver">📦 Télécharger l'archive et retirer</button></section>`:''}
    <p class="small muted">Ancienne version de l'outil (avant la v7) : <a href="index-old.html">index-old.html</a>.</p>`}
 
-/* v5.0 : tirage au sort de l'évaluation (S9) : 3 exercices parmi ceux réalisés en S7 et S8, au moins un du haut et un du bas */
-function realises(e){return [...new Set(['S7','S8'].flatMap(S=>Object.entries(((e.seances||{})[S]||{}).exos||{}).filter(([,x])=>x&&x.real).map(([at])=>at)))]}
+/* v5.0 : tirage au sort de l'évaluation (S9), au moins un du haut et un du bas. 11/12/2026 : parmi les exercices du projet travaillés de la S4 à la S8 (avant : S7 et S8 seulement, d'où des tirages sans hasard) */
+function realises(e){const pj=((e.projet||{}).exos||[]).map(x=>x.at);return [...new Set(['S4','S5','S6','S7','S8'].flatMap(S=>Object.entries(((e.seances||{})[S]||{}).exos||{}).filter(([,x])=>x&&x.real).map(([at])=>at)))].filter(at=>!pj.length||pj.includes(at))}
 function tirer(pool){
   const m=a=>a.slice().sort(()=>Math.random()-.5),z=at=>(ATELIERS.find(a=>a.id===at)||{}).zone;
   const h=m(pool.filter(at=>z(at)==='haut')),b=m(pool.filter(at=>z(at)==='bas')),r=[];
@@ -826,8 +826,8 @@ async function vueTirage(c,refaire){
   const nomA=at=>(ATELIERS.find(a=>a.id===at)||{}).nom||at;
   const r={};L.forEach(e=>{if(T[e.nom].l.length)r[e.nom]=T[e.nom].l});
   let svg='';try{svg=svgQR(await encoderQR({a:'MUS',v:1,t:'T',c,r}))}catch(x){svg='<p class="alerte">Trop d\'élèves pour un seul QR : faites deux groupes.</p>'}
-  fen(`<h3>🎲 Tirage au sort S9 · ${esc(c)}</h3><p class="small">3 exercices par élève parmi ceux réalisés en S7 et S8 (séances reçues), au moins un du haut et un du bas du corps.</p>
-   <div class="tbw"><table class="tb small"><tr><th>Élève</th><th>Exercices tirés</th><th></th></tr>${L.sort((a,b)=>norm(a.nom).localeCompare(norm(b.nom))).map(e=>{const t=T[e.nom];return `<tr><td><b>${esc(e.nom)}</b></td><td>${t.l.length?t.l.map(nomA).map(esc).join(' · '):'<span class="alerte">aucun exercice réalisé en S7-S8</span>'}${t.l.length&&!t.ok?` <span class="alerte">⚠️ ${t.pool<3?'moins de 3 exercices réalisés':'pas de haut et de bas'}</span>`:''}</td><td><button type="button" class="bt mini" data-retirer-t="${esc(c)}" data-nom="${esc(e.nom)}">↻</button></td></tr>`}).join('')}</table></div>
+  fen(`<h3>🎲 Tirage au sort S9 · ${esc(c)}</h3><p class="small">3 exercices par élève parmi ceux de son projet travaillés de la S4 à la S8 (séances reçues), au moins un du haut et un du bas du corps.</p>
+   <div class="tbw"><table class="tb small"><tr><th>Élève</th><th>Exercices tirés</th><th></th></tr>${L.sort((a,b)=>norm(a.nom).localeCompare(norm(b.nom))).map(e=>{const t=T[e.nom];return `<tr><td><b>${esc(e.nom)}</b></td><td>${t.l.length?t.l.map(nomA).map(esc).join(' · '):'<span class="alerte">aucun exercice du projet travaillé (S4 à S8)</span>'}${t.l.length&&!t.ok?` <span class="alerte">⚠️ ${t.pool<3?'moins de 3 exercices réalisés':'pas de haut et de bas'}</span>`:''}</td><td><button type="button" class="bt mini" data-retirer-t="${esc(c)}" data-nom="${esc(e.nom)}">↻</button></td></tr>`}).join('')}</table></div>
    <p class="small"><b>Les élèves scannent ce QR</b> (bouton « QR de la classe », séance S9) : chaque binôme reçoit ses exercices.</p><div class="qr">${svg}</div>
    <div class="rangee"><button type="button" class="bt" data-tirage-tout="${esc(c)}">↻ Tout retirer au sort</button><button type="button" class="bt" data-fermer>Fermer</button></div>`,true);
 }
