@@ -340,16 +340,19 @@ const bilanOk=b=>!!(b&&b.obj&&b.cons&&b.vecu&&b.reg);
 const ratio=(a,b)=>b>=2?a/b:null;
 const degreDe=s=>s==null?null:s<.4?1:s<.6?2:s<.8?3:4;
 function indicAFL2(E){
-  let ex=0,an=0,jus=0,jusN=0,reg=0,regN=0,bil=0,bilN=0,aBil=false;
+  /* 11/12/2026 : l'appli élève ne demande l'analyse complète (ressenti, réserve, choix) que sur l'exercice clé ⭐ de chaque séance :
+     on compte donc les séances dont l'exercice clé est analysé, pas tous les exercices (avant : 1/3 pour un élève qui avait tout fait). */
+  let ex=0,an=0,jus=0,jusN=0,reg=0,regN=0,bil=0,bilN=0,aBil=false,sEx=0,sAn=0;
   S_AFL.forEach(S=>{if(E.abs[S])return;const d=E.seances[S];if(!d||!Object.keys(d).length)return;const mob=mobDe(E,S);
     bilN++;if(d.bilan)aBil=true;if(bilanOk(d.bilan))bil++;
-    exosReal(d).forEach(([at,x])=>{ex++;const nx=x.next||{};if(!(x.rir&&nx.c))return;an++;
+    const L0=exosReal(d);if(L0.length){sEx++;if(L0.some(([at,x])=>x.rir&&(x.next||{}).c))sAn++}
+    L0.forEach(([at,x])=>{ex++;const nx=x.next||{};if(!(x.rir&&nx.c))return;an++;
       const s=typeof sensSuite==='function'&&mob?sensSuite(mob,x):null,q=NEXT_Q.find(q=>q[0]===nx.c);
       if(s!=null&&q){jusN++;if(nx.c==='posture'||q[2]===s)jus++}
       const y=suivant(E,S,at),v=y?verifReg(nx.c,x.real,y[1].real):null;if(v!=null){regN++;if(v)reg++}})});
-  const parts=[ratio(an,ex),ratio(jus,jusN),ratio(reg,regN),aBil?ratio(bil,bilN):null].filter(v=>v!=null);
+  const parts=[ratio(sAn,sEx),ratio(jus,jusN),ratio(reg,regN),aBil?ratio(bil,bilN):null].filter(v=>v!=null);
   const score=ex>=3&&parts.length?parts.reduce((a,b)=>a+b,0)/parts.length:null;
-  const faits=[`${an}/${ex} exercices analysés (ressenti, réserve, choix)`,jusN?`analyse juste ${jus}/${jusN}`:'',regN?`régulations appliquées la séance suivante ${reg}/${regN}`:'',aBil?`bilans complets ${bil}/${bilN}`:''].filter(Boolean);
+  const faits=[`${sAn}/${sEx} séance${sEx>1?'s':''} avec l’exercice clé analysé (ressenti, réserve, choix)`,jusN?`analyse juste ${jus}/${jusN}`:'',regN?`régulations appliquées la séance suivante ${reg}/${regN}`:'',aBil?`bilans complets ${bil}/${bilN}`:''].filter(Boolean);
   return {ex,an,jus,jusN,reg,regN,bil,bilN,score,deg:degreDe(score),faits:ex>=3?faits.join(' · '):'pas assez de saisies (moins de 3 exercices de S4 à S8)'};
 }
 function conseilsDe(E){const L=[];S_AFL.forEach(S=>partenaires(E,S).forEach(P=>exosReal(P.seances[S]).forEach(([at,x])=>{const av=x.avis;if(av&&norm(av.par)===norm(E.nom))L.push({S,at,P,x,av})})));return L}
