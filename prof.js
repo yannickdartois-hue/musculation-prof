@@ -1,3 +1,5 @@
+/* 12/12/2026 : barre choisie par l'élève (ex. barre droite 1,20 m de 6 kg aux ateliers 10 et 13), sinon celle de l'atelier */
+function supE(E,id){const b=E&&E.barre&&E.barre[id],a=ATELIERS.find(z=>z.id===id);return b&&SUPPORTS[b]?b:(a?a.support:null)}
 /* =====================================================================
    prof.js — outil prof de musculation CA5 Terminale (Lycée G. Pompidou)
    v1.0 : classes (import Pronote, repris de gym-prof), QR de la classe, séance du jour (eps-code.js).
@@ -208,6 +210,7 @@ function integrer(classe,x,S,meta){
     Object.entries(x.rm||{}).forEach(([at,r])=>{r=rmLong(r);const o=E.rm[at];if(!o||(r.hist||[]).length>=(o.hist||[]).length)E.rm[at]=r});
     if(x.pr)E.projet=x.pr;if(x.ch)E.choix=x.ch;if(x.af)E.afl=x.af;if(x.te)E.tests=x.te;E.maj=meta.ts||0}
   if(x.ti)E.tirage=x.ti;
+  if(x.br)E.barre=x.br;   /* 12/12/2026 : barre droite 1,20 m (6 kg) aux ateliers 10 et 13 */
   if(x.aj)E.ajust=(E.ajust||[]).filter(a=>a.S!==S).concat(x.aj);
   return [k,old?'remplacé':'nouveau'];
 }
@@ -720,7 +723,7 @@ function vFiche(){
    <h2>${esc(E.nom)}</h2><p class="muted">${esc(E.classe)} · identifiant ${esc(k)}</p>
    <section class="carte"><h3>Partenaires et présence</h3><p class="small">${pa.map(([S,n])=>`<b>${S}</b> ${esc(n)}`).join(' · ')||'—'}${Object.keys(E.abs).length?` · <span class="tag ab">absent(e) ${Object.keys(E.abs).join(', ')}</span>`:''}</p></section>
    <section class="carte"><h3>Projet d'entraînement</h3>${pj.mob?`<p><b>${esc(MOBILES[pj.mob].nom)}</b> (${esc(MOBILES[pj.mob].theme)})${E.choix&&E.choix.pourquoi?` · « ${esc(E.choix.pourquoi)} »`:''}</p>
-     <div class="tbw"><table class="tb small"><tr><th>Exercice</th><th>Séries × rép.</th><th>%</th><th>Charge prévue</th></tr>${(pj.exos||[]).map(x=>{const r=E.rm[x.at],a=ATELIERS.find(z=>z.id===x.at),ch=r&&x.pct&&a?chargeReelle(a.support,r.cm*x.pct/100):null;return `<tr><td>${esc(nomA(x.at))}</td><td>${x.series} × ${x.reps}</td><td>${x.pct||'—'}</td><td>${ch?fKg(ch.charge):'—'}</td></tr>`}).join('')}</table></div>
+     <div class="tbw"><table class="tb small"><tr><th>Exercice</th><th>Séries × rép.</th><th>%</th><th>Charge prévue</th></tr>${(pj.exos||[]).map(x=>{const r=E.rm[x.at],a=ATELIERS.find(z=>z.id===x.at),ch=r&&x.pct&&a?chargeReelle(supE(E,a.id),r.cm*x.pct/100):null;return `<tr><td>${esc(nomA(x.at))}</td><td>${x.series} × ${x.reps}</td><td>${x.pct||'—'}</td><td>${ch?fKg(ch.charge):'—'}</td></tr>`}).join('')}</table></div>
      ${(E.ajust||[]).length?`<p class="small"><b>Ajustements</b> : ${E.ajust.map(a=>`${a.S} ${esc(nomA(a.at))} : ${esc(a.txt||'')}${a.pourquoi?' (« '+esc(a.pourquoi)+' »)':''}`).join(' · ')}</p>`:''}`:'<p class="muted small">Pas encore de projet (S7).</p>'}
      <p class="small">Répartition AFL2/AFL3 : <b>${esc(rep||'pas encore choisie')}</b>${N.rep?' (figée le jour de l\'épreuve)':''}</p></section>
    <section class="carte"><h3>Charges de référence</h3>${rm.length?`<p class="noprint"><button type="button" class="bt act" data-act="qrrm">📲 QR de ses charges max</button> <span class="small muted">à faire scanner si l'élève a changé de téléphone ou de groupe (appli élève → Charges max → Récupérer)</span></p>`:''}${sauts.length?`<p class="alerte small">⚠️ ${sauts.map(s=>`${esc(nomA(s.at))} +${Math.round(s.p*100)} % en ${esc(s.a.S||s.a.date||'')}`).join(' · ')} : erreur de saisie ou surestimation ?</p>`:''}
@@ -763,7 +766,7 @@ function ficheEpreuve(k){
     <div class="degs">${[1,2,3,4].map(d=>`<button type="button" class="${deg===d?'ici':''}" data-deg="${esc(k)}" data-f="${f}" data-d="${d}">${d}</button>`).join('')}</div>
     <label class="small">Points <input type="number" step="0.5" min="0" max="${max}" class="petitnb" data-note="${esc(k)}" data-f="${f}" value="${N[f]??''}"></label></div>`};
   fen(`<h3>🏁 Épreuve S9 · ${esc(E.nom)}</h3><p class="small">Mobile <b>${pj.mob?esc(MOBILES[pj.mob].nom):'—'}</b> · répartition AFL2/AFL3 <b>${esc(N.rep||'non choisie')}</b>${N.rep?' (figée)':''}</p>
-   <div class="tbw"><table class="tb small"><tr><th>Exercice tiré</th><th>Projet</th><th>Charge prévue</th><th>Réalisé S9</th></tr>${tir.length?tir.map(at=>{const x=(pj.exos||[]).find(z=>z.at===at)||{},r=E.rm[at],a=ATELIERS.find(z=>z.id===at),ch=r&&x.pct&&a?chargeReelle(a.support,r.cm*x.pct/100):null,y=(d9.exos||{})[at];
+   <div class="tbw"><table class="tb small"><tr><th>Exercice tiré</th><th>Projet</th><th>Charge prévue</th><th>Réalisé S9</th></tr>${tir.length?tir.map(at=>{const x=(pj.exos||[]).find(z=>z.at===at)||{},r=E.rm[at],a=ATELIERS.find(z=>z.id===at),ch=r&&x.pct&&a?chargeReelle(supE(E,a.id),r.cm*x.pct/100):null,y=(d9.exos||{})[at];
      return `<tr><td><b>${esc(nomA(at))}</b></td><td>${x.series?x.series+' × '+x.reps+' à '+x.pct+' %':'—'}</td><td>${ch?fKg(ch.charge):'—'}</td><td>${y&&y.real?esc(reelTxt(y.real))+(y.ressenti&&y.ressenti.note?' · '+y.ressenti.note+'/10':''):'—'}</td></tr>`}).join(''):'<tr><td colspan="4" class="muted">Pas de tirage : bouton « Tirage au sort S9 » dans l\'onglet Note.</td></tr>'}</table></div>
    <div class="afl1">${bloc('prod',0,DB.cfg.prod)}${bloc('anal',1,DB.cfg.anal)}</div>
    <p class="small" id="totEp">${noteTxt(k)}</p><button type="button" class="bt act" data-fermer data-rendre>✓ Fermer</button>`,true);
