@@ -356,7 +356,7 @@ function indicAFL2(E){
   const parts=[ratio(sAn,sEx),ratio(jus,jusN),ratio(reg,regN),aBil?ratio(bil,bilN):null].filter(v=>v!=null);
   const score=ex>=3&&parts.length?parts.reduce((a,b)=>a+b,0)/parts.length:null;
   const faits=[`${sAn}/${sEx} séance${sEx>1?'s':''} avec l’exercice clé analysé (ressenti, réserve, choix)`,jusN?`analyse juste ${jus}/${jusN}`:'',regN?`régulations appliquées la séance suivante ${reg}/${regN}`:'',aBil?`bilans complets ${bil}/${bilN}`:''].filter(Boolean);
-  return {ex,an,jus,jusN,reg,regN,bil,bilN,score,deg:degreDe(score),faits:ex>=3?faits.join(' · '):'pas assez de saisies (moins de 3 exercices de S4 à S8)'};
+  return {ex,an,sAn,sEx,jus,jusN,reg,regN,bil,bilN,score,deg:degreDe(score),faits:ex>=3?faits.join(' · '):'pas assez de saisies (moins de 3 exercices de S4 à S8)'};
 }
 function conseilsDe(E){const L=[];S_AFL.forEach(S=>partenaires(E,S).forEach(P=>exosReal(P.seances[S]).forEach(([at,x])=>{const av=x.avis;if(av&&norm(av.par)===norm(E.nom))L.push({S,at,P,x,av})})));return L}
 function indicAFL3(E){
@@ -402,7 +402,7 @@ function alertes(c){
 }
 
 /* ---------- Vues ---------- */
-const VUES=[['accueil','🏠 Accueil'],['classes','👥 Classes'],['appel','📋 Appel'],['recevoir','📲 Recevoir'],['seance','📅 Séances'],['eleves','🧑 Élèves'],['note','📝 Note'],['pilotage','⚠️ Pilotage'],['export','📤 Exporter'],['sauvegarde','💾 Sauvegarde']];
+const VUES=[['accueil','🏠 Accueil'],['eleves','🧑 Élèves'],['classes','👥 Classes'],['appel','📋 Appel'],['recevoir','📲 Recevoir'],['seance','📅 Séances'],['note','📝 Note'],['pilotage','⚠️ Pilotage'],['export','📤 Exporter'],['sauvegarde','💾 Sauvegarde']];
 function classeCourante(){const C=classesConnues();if(!C.includes(DB.classe))DB.classe=C[0]||'';return DB.classe}
 function classesConnues(){return [...new Set(Object.keys(DB.classes).concat(Object.values(DB.eleves).map(E=>E.classe)).filter(Boolean))].sort()}
 function choixClasse(){const C=classesConnues(),c=classeCourante();return C.length>1?`<div class="puces">${C.map(x=>`<button type="button" class="${x===c?'ici':''}" data-classe="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''}
@@ -697,42 +697,92 @@ const PLAN_S1=`<section class="carte"><h3>📄 Mise en place du circuit</h3><p c
 function bilanLibP(k,v){const L={obj:{oui:'objectif atteint',partiel:'objectif en partie',non:'objectif non atteint'},vecu:{facile:'trop facile',adapte:'adapté',dur:'difficile',trop:'trop difficile'},reg:{garder:'garde tout',plus:'augmente',moins:'diminue',tech:'technique d\'abord'},cons:{oui:'consignes respectées',partiel:'consignes en partie',non:'consignes non respectées'},sur:{charge:'la charge',reps:'les répétitions',series:'les séries',recup:'la récupération'},role:{pareur:'pareur',obs:'observateur',coach:'coach'}};return (L[k]||{})[v]||''}
 function vEleves(){
   const c=classeCourante();if(!c)return '<h2>Élèves</h2><p class="muted">Aucune classe.</p>';const K=elevesClasse(c);
-  return `<h2>Élèves</h2>${choixClasse()}<div class="tbw"><table class="tb"><tr><th>Élève</th><th>Partenaires successifs</th><th>Séances</th><th>Abs.</th><th>Mobile</th><th>Charges réf.</th><th>AFL2</th><th>AFL3</th></tr>
+  const derS=[...SIDS].reverse().find(S=>K.some(k=>DB.eleves[k]&&(DB.eleves[k].recu[S]||DB.eleves[k].abs[S])));
+  const etat=k=>{const E=DB.eleves[k];if(!E)return ['non','rien reçu'];if(derS&&E.abs[derS])return ['ab','absent(e) en '+derS];if(derS&&E.recu[derS])return ['ok',derS+' reçue'];return ['non',derS?derS+' pas reçue':'rien reçu']};
+  return `<h2>Élèves</h2>${choixClasse()}<p class="small muted">Touchez un élève pour ouvrir sa fiche. Pastille : <span class="epst e-ok"></span> dernière séance reçue · <span class="epst e-ab"></span> absent(e) · <span class="epst e-non"></span> pas reçue.</p>
+   <div class="elv">${K.map(k=>{const [c,l]=etat(k);return `<button type="button" data-fiche="${esc(k)}"${DB.eleves[k]?'':' disabled'}><span class="epst e-${c}"></span><b>${esc(nomDeK(k))}</b><small>${esc(l)}</small></button>`}).join('')}</div>
+   <details><summary><b>Tableau récapitulatif</b> <span class="small muted">· partenaires, mobile, charges, degrés AFL</span></summary><div class="tbw"><table class="tb"><tr><th>Élève</th><th>Partenaires successifs</th><th>Séances</th><th>Abs.</th><th>Mobile</th><th>Charges réf.</th><th>AFL2</th><th>AFL3</th></tr>
    ${K.map(k=>{const E=DB.eleves[k],nom=nomDeK(k);if(!E)return `<tr class="pasrecu"><td>${esc(nom)}</td><td colspan="7" class="muted">aucune séance reçue</td></tr>`;
      const pa=[...new Set(SIDS.flatMap(S=>((E.recu[S]||{}).bin||[]).filter(n=>norm(n)!==norm(E.nom))))],a2=indicAFL2(E),a3=indicAFL3(E),pr=progRM(E);
      return `<tr><td><button type="button" class="lien" data-fiche="${esc(k)}"><b>${esc(nom)}</b></button></td><td class="small">${esc(pa.map(pre).join(', ')||'—')}</td><td class="small">${recuS(E).join(' ')}</td><td>${Object.keys(E.abs).length||''}</td>
-      <td class="small">${E.projet&&E.projet.mob?esc(MOBILES[E.projet.mob].nom):'—'}</td><td class="small">${Object.keys(E.rm).length}${pr?' · +'+pr.moy+' %':''}</td><td>${degTxt(a2.deg)}</td><td>${degTxt(a3.deg)}</td></tr>`}).join('')}</table></div>
+      <td class="small">${E.projet&&E.projet.mob?esc(MOBILES[E.projet.mob].nom):'—'}</td><td class="small">${Object.keys(E.rm).length}${pr?' · +'+pr.moy+' %':''}</td><td>${degTxt(a2.deg)}</td><td>${degTxt(a3.deg)}</td></tr>`}).join('')}</table></div></details>
    <p class="small muted">AFL2 et AFL3 : degré proposé (1 à 4) d'après les saisies des élèves de S4 à S8. Vous décidez dans l'onglet Note.</p>`;
 }
 const degTxt=d=>d?`<span class="deg d${d}">${d}</span>`:'<span class="muted">—</span>';
+/* 17/12/2026 : fiche élève visuelle (sur le modèle de la fiche demi-fond) — en-tête, blocs AFL en cases colorées,
+   tableau séance par séance (toucher une ligne = détail), graphique des charges max. Le contenu détaillé d'avant est gardé plus bas. */
+const heatR=r=>r==null?'':r>=.8?'h3':r>.5?'h2':r>=.4?'h1':'h0';
+const heatDeg=d=>d==null?'':['','h0','h1','h2','h3'][d];
+const fRat=(a,b)=>b?a+' / '+b:'–';
+function barresRM(E){
+  const L=Object.entries(E.rm||{}).map(([at,r])=>[at,histRM(r)]).filter(([,h])=>h.length).sort((a,b)=>b[1][b[1].length-1].cm-a[1][a[1].length-1].cm);
+  if(!L.length)return '<p class="muted small">Aucune charge max reçue (tests de S2-S3).</p>';
+  const mx=Math.max(...L.map(([,h])=>Math.max(...h.map(x=>x.cm))))||1;
+  return `<div class="rmb">${L.map(([at,h])=>{const a=h[0].cm,z=h[h.length-1].cm,p=h.length>1?Math.round(100*(z/a-1)):null;
+    return `<div class="rmb-l"><span class="rmb-n">${esc(nomA(at))}</span><span class="rmb-b"><i class="rmb-d" style="width:${(100*a/mx).toFixed(1)}%"></i><i class="rmb-f" style="width:${(100*z/mx).toFixed(1)}%"></i></span><b class="rmb-v">${fKg(z)}${p!=null?` <small class="${p>0?'up':p<0?'down':''}">${p>0?'+':''}${p} %</small>`:''}</b></div>`}).join('')}</div>
+   <p class="small muted">Barre verte : dernière charge max · barre grise : première mesure (S2-S3). Le % montre la progression.</p>`;
+}
+function ligneSeanceFiche(E,S){
+  const s=SEANCES.find(x=>x.id===S)||{},d=E.seances[S]||{},r=E.recu[S],ab=E.abs[S];
+  if(!r&&!ab)return `<tr class="manque"><th><span class="spill">${S}</span></th><td class="l">${esc(s.titre||'')}</td><td colspan="5" class="muted">pas reçu</td></tr>`;
+  if(ab)return `<tr><th><span class="spill">${S}</span></th><td class="l">${esc(s.titre||'')}</td><td class="h0">absent(e)</td><td colspan="4"></td></tr>`;
+  const ex=exosReal(d),bin=((r||{}).bin||[]).filter(n=>norm(n)!==norm(E.nom)).map(pre).join(', ')||'seul';
+  const notes=ex.map(([,x])=>x.ressenti&&+x.ressenti.note).filter(Boolean),res=notes.length?Math.round(10*notes.reduce((a,b)=>a+b,0)/notes.length)/10:null;
+  const av=ex.map(([,x])=>x.avis).filter(Boolean),cle=av.filter(a=>a.cle==='1').length,cleN=av.filter(a=>a.cle==='1'||a.cle==='0').length;
+  const b=d.bilan,bil=b?bilanOk(b)?'✓':'partiel':S_AFL.includes(S)?'✗':'–';
+  const rmS=(S==='S2'||S==='S3')?Object.entries(E.rm).filter(([,x])=>x.S===S).length:0;
+  return `<tr class="clic" data-fs="${S}"><th><span class="spill">${S}</span></th><td class="l">${esc(s.titre||'')}<br><small class="muted">avec ${esc(bin)}</small></td>
+   <td class="h3">✓<br><small class="nw">${esc(String((r||{}).date||'').replace(/^\d{4}-(\d\d)-(\d\d)$/,'$2/$1'))}</small></td>
+   <td class="l small">${ex.length?`<span class="exl">${ex.map(([at])=>esc(nomA(at))).join(', ')}</span><span class="exc">${ex.length} exo${ex.length>1?'s':''}</span>`:rmS?rmS+' max':S==='S1'?Object.keys(d.circuit||{}).length+' ateliers':'–'}</td>
+   <td>${res!=null?String(res).replace('.',',')+'/10':'–'}</td>
+   <td class="${cleN?heatR(cle/cleN):''}">${cleN?cle+' / '+cleN:av.length?av.length+' avis':'–'}</td>
+   <td class="${bil==='✓'?'h3':bil==='partiel'?'h1':bil==='✗'?'h0':''}">${bil}</td></tr>`;
+}
 function vFiche(){
   const k=DB.eleve,E=DB.eleves[k];if(!E){DB.vue='eleves';return vEleves()}
   const a2=indicAFL2(E),a3=indicAFL3(E),pa=SIDS.filter(S=>E.recu[S]).map(S=>[S,((E.recu[S]||{}).bin||[]).filter(n=>norm(n)!==norm(E.nom)).map(pre).join(', ')||'seul']);
-  const rm=Object.entries(E.rm).sort((a,b)=>nomA(a[0]).localeCompare(nomA(b[0]))),sauts=sautsRM(E);
-  const pj=E.projet||{},rep=repDe(k),N=DB.notes[k]||{};
+  const rm=Object.entries(E.rm).sort((a,b)=>nomA(a[0]).localeCompare(nomA(b[0]))),sauts=sautsRM(E),pr=progRM(E);
+  const pj=E.projet||{},rep=repDe(k),N=DB.notes[k]||{},tot=totalDe(k);
+  const K=elevesClasse(E.classe),i=K.indexOf(k),prec=i>0?K[i-1]:null,suiv=i>=0&&i<K.length-1?K[i+1]:null;
+  const nRecu=SIDS.filter(S=>E.recu[S]&&!E.abs[S]).length,nAbs=Object.keys(E.abs).length;
+  const bloc=(cls,titre,items)=>`<div class="fbloc ${cls}"><h3>${titre}</h3><div class="fitems">${items.filter(Boolean).join('')}</div></div>`;
+  const it=(lab,val,h)=>`<div class="fit ${h||''}"><span>${lab}</span><b>${val}</b></div>`;
   const sea=SIDS.filter(S=>E.recu[S]||E.abs[S]).map(S=>{const d=E.seances[S]||{},b=d.bilan;
-    if(E.abs[S])return `<details><summary>${S} · absent(e)</summary></details>`;
-    return `<details${S===DB.ficheS?' open':''}><summary>${S} · ${esc(SEANCES.find(x=>x.id===S).titre)} <span class="muted small">· avec ${esc(pa.find(p=>p[0]===S)[1])} · ${esc((E.recu[S]||{}).date||'')}</span></summary>
+    if(E.abs[S])return `<details id="det-${S}"><summary>${S} · absent(e)</summary></details>`;
+    return `<details id="det-${S}"${S===DB.ficheS?' open':''}><summary>${S} · ${esc(SEANCES.find(x=>x.id===S).titre)} <span class="muted small">· avec ${esc(pa.find(p=>p[0]===S)[1])} · ${esc((E.recu[S]||{}).date||'')}</span></summary>
      ${exosReal(d).map(([at,x])=>{const nx=x.next||{},av=x.avis;return `<div class="exf"><b>${esc(nomA(at))}</b> : ${esc(reelTxt(x.real))}${tonnage(x.real)?` <span class="muted small">(${Math.round(tonnage(x.real))} kg soulevés)</span>`:''}<br>
        <span class="small">Ressenti ${x.ressenti&&x.ressenti.note?x.ressenti.note+'/10':'—'}${x.ressenti&&x.ressenti.mot?' « '+esc(x.ressenti.mot)+' »':''} · réserve ${esc((RIR_Q.find(q=>q[0]===x.rir)||[])[1]||'—')} · la prochaine fois : ${esc((NEXT_Q.find(q=>q[0]===nx.c)||[])[1]||'—')}${nx.pq?' (« '+esc(nx.pq)+' »)':''}</span>
        ${av?`<br><span class="small">Coach ${esc(pre(av.par||''))} : point clé ${av.cle==='1'?'tenu':av.cle==='0'?'à revoir':'—'}${(av.signes||[]).length?' · '+esc(av.signes.join(', ')):''}${av.conseil?' · « '+esc(av.conseil)+' »':''}${x.aide?` · conseil jugé ${x.aide==='1'?'utile':'pas utile'}`:''}</span>`:''}</div>`}).join('')}
      ${S==='S2'||S==='S3'?`<p class="small">Charges de référence : ${Object.entries(E.rm).filter(([,r])=>r.S===S).map(([at,r])=>esc(nomA(at))+' '+fKg(r.dix||r.cm)).join(' · ')||'—'}</p>`:''}
      ${b?`<p class="small"><b>Bilan</b> : ${esc(['obj','cons','vecu','reg','sur','role'].map(q=>bilanLibP(q,b[q])).filter(Boolean).join(' · '))}${b.reussi?' · réussi : « '+esc(b.reussi)+' »':''}${b.ameliorer?' · à améliorer : « '+esc(b.ameliorer)+' »':''}</p>`:''}
      ${d.analyse?`<p class="small"><b>Analyse</b> : ${esc(d.analyse)}</p>`:''}</details>`}).join('');
-  return `<p class="noprint"><button type="button" class="lien" data-vue="eleves">← Élèves</button> <button type="button" class="lien" onclick="print()">🖨 Imprimer la fiche</button></p>
-   <h2>${esc(E.nom)}</h2><p class="muted">${esc(E.classe)} · identifiant ${esc(k)}</p>
-   <section class="carte"><h3>Partenaires et présence</h3><p class="small">${pa.map(([S,n])=>`<b>${S}</b> ${esc(n)}`).join(' · ')||'—'}${Object.keys(E.abs).length?` · <span class="tag ab">absent(e) ${Object.keys(E.abs).join(', ')}</span>`:''}</p></section>
+  return `<div class="rangee noprint fnav"><button type="button" class="bt" data-vue="eleves">← Élèves</button>${prec?`<button type="button" class="bt" data-fiche="${esc(prec)}">‹ ${esc(pre(nomDeK(prec)))}</button>`:''}${suiv?`<button type="button" class="bt" data-fiche="${esc(suiv)}">${esc(pre(nomDeK(suiv)))} ›</button>`:''}<button type="button" class="bt" onclick="print()">🖨 Imprimer</button></div>
+   <section class="carte fiche"><div class="fhead"><h2>${esc(E.nom)}</h2><span>${esc(E.classe)}${pj.mob?' · mobile '+esc(MOBILES[pj.mob].nom):''}${pa.length?' · binôme '+esc(pa[pa.length-1][1]):''}</span></div>
+    <div class="fblocs">
+     ${bloc('a1','🏋️ Produire · AFL1',[it('Charges max mesurées',rm.length||'–'),it('Progression moyenne',pr?(pr.moy>=0?'+':'')+pr.moy+' %':'–',pr?pr.moy>=10?'h3':pr.moy>=5?'h2':pr.moy>0?'h1':'h0':''),it('Épreuve S9',N.prod!=null&&N.prod!==''?`${fN(N.prod)}/${DB.cfg.prod} · ${fN(N.anal)}/${DB.cfg.anal}`:'–')])}
+     ${bloc('a2','📒 S’entraîner · AFL2',[it('Degré proposé',a2.deg?a2.deg+' / 4':'–',heatDeg(a2.deg)),it('Exercice clé analysé',a2.sEx?fRat(a2.sAn,a2.sEx)+' séances':'–',a2.sEx?heatR(a2.sAn/a2.sEx):''),a2.regN?it('Régulations appliquées',fRat(a2.reg,a2.regN),heatR(a2.reg/a2.regN)):'',a2.bilN?it('Bilans complets',fRat(a2.bil,a2.bilN),heatR(a2.bil/a2.bilN)):''])}
+     ${bloc('a3','🤝 Coacher · AFL3',[it('Degré proposé',a3.deg?a3.deg+' / 4':'–',heatDeg(a3.deg)),it('Observations du partenaire',fRat(a3.fi,a3.poss),a3.poss?heatR(a3.fi/a3.poss):''),it('Conseils écrits',a3.con||'0'),a3.utN?it('Conseils jugés utiles',fRat(a3.ut,a3.utN),heatR(a3.ut/a3.utN)):''])}
+     ${bloc('vc','🎒 Présence · note',[it('Séances reçues',nRecu+' / '+SIDS.length),it('Absences',nAbs||'0',nAbs>=2?'h0':nAbs?'h1':''),it('Note',tot.tot==null?'–':String(tot.tot).replace('.',',')+' / 20')])}
+    </div>
+    ${sauts.length?`<p class="alerte small">⚠️ ${sauts.map(s=>`${esc(nomA(s.at))} +${Math.round(s.p*100)} % en ${esc(s.a.S||s.a.date||'')}`).join(' · ')} : erreur de saisie ou surestimation ?</p>`:''}</section>
+   <section class="carte"><h3>Séance par séance <span class="small muted">· touchez une ligne pour le détail</span></h3>
+    <div class="tbw"><table class="tb fseances"><tr><th>Séance</th><th></th><th>Reçue</th><th><span class="exl">Exercices</span><span class="exc">Exos</span></th><th><span class="exl">Ressenti</span><span class="exc">Res.</span></th><th>Coach</th><th>Bilan</th></tr>${SIDS.map(S=>ligneSeanceFiche(E,S)).join('')}</table></div>
+    <p class="small muted">Coach : point clé tenu, d'après le partenaire. Vert : réussi · jaune-vert : plus de la moitié · orange : à moitié · rouge : manqué ou absent.</p></section>
+   <section class="carte"><h3>Charges max</h3>${barresRM(E)}
+    ${rm.length?`<p class="noprint"><button type="button" class="bt act" data-act="qrrm">📲 QR de ses charges max</button> <span class="small muted">si l'élève a changé de téléphone ou de groupe (appli élève → Charges max → Récupérer)</span></p>
+    <details><summary>Historique détaillé (séance · charge · origine)</summary><div class="tbw"><table class="tb small"><tr><th>Exercice</th><th>Évolution</th><th></th></tr>${rm.map(([at,r])=>{const h=histRM(r);return `<tr><td>${esc(nomA(at))}${r.dix?`<br><span class="muted">10 RM ${fKg(r.dix)}</span>`:''}</td><td>${h.map(x=>`${esc(x.S||x.date||'')} ${fKg(x.cm)} <span class="muted">(${esc(MODE_TXT[x.mode]||x.mode||'')})</span>`).join(' → ')}${h.length>1?` · <b>${h[h.length-1].cm>=h[0].cm?'+':''}${Math.round(100*(h[h.length-1].cm/h[0].cm-1))} %</b>`:''}</td><td>${svgRM(h)}</td></tr>`}).join('')}</table></div></details>`:''}</section>
    <section class="carte"><h3>Projet d'entraînement</h3>${pj.mob?`<p><b>${esc(MOBILES[pj.mob].nom)}</b> (${esc(MOBILES[pj.mob].theme)})${E.choix&&E.choix.pourquoi?` · « ${esc(E.choix.pourquoi)} »`:''}</p>
      <div class="tbw"><table class="tb small"><tr><th>Exercice</th><th>Séries × rép.</th><th>%</th><th>Charge prévue</th></tr>${(pj.exos||[]).map(x=>{const r=E.rm[x.at],a=ATELIERS.find(z=>z.id===x.at),ch=r&&x.pct&&a?chargeReelle(supE(E,a.id),r.cm*x.pct/100):null;return `<tr><td>${esc(nomA(x.at))}</td><td>${x.series} × ${x.reps}</td><td>${x.pct||'—'}</td><td>${ch?fKg(ch.charge):'—'}</td></tr>`}).join('')}</table></div>
      ${(E.ajust||[]).length?`<p class="small"><b>Ajustements</b> : ${E.ajust.map(a=>`${a.S} ${esc(nomA(a.at))} : ${esc(a.txt||'')}${a.pourquoi?' (« '+esc(a.pourquoi)+' »)':''}`).join(' · ')}</p>`:''}`:'<p class="muted small">Pas encore de projet (S7).</p>'}
      <p class="small">Répartition AFL2/AFL3 : <b>${esc(rep||'pas encore choisie')}</b>${N.rep?' (figée le jour de l\'épreuve)':''}</p></section>
-   <section class="carte"><h3>Charges de référence</h3>${rm.length?`<p class="noprint"><button type="button" class="bt act" data-act="qrrm">📲 QR de ses charges max</button> <span class="small muted">à faire scanner si l'élève a changé de téléphone ou de groupe (appli élève → Charges max → Récupérer)</span></p>`:''}${sauts.length?`<p class="alerte small">⚠️ ${sauts.map(s=>`${esc(nomA(s.at))} +${Math.round(s.p*100)} % en ${esc(s.a.S||s.a.date||'')}`).join(' · ')} : erreur de saisie ou surestimation ?</p>`:''}
-     ${rm.length?`<div class="tbw"><table class="tb small"><tr><th>Exercice</th><th>Évolution (séance · charge max · origine)</th><th></th></tr>${rm.map(([at,r])=>{const h=histRM(r);return `<tr><td>${esc(nomA(at))}${r.dix?`<br><span class="muted">10 RM ${fKg(r.dix)}</span>`:''}</td><td>${h.map(x=>`${esc(x.S||x.date||'')} ${fKg(x.cm)} <span class="muted">(${esc(MODE_TXT[x.mode]||x.mode||'')})</span>`).join(' → ')}${h.length>1?` · <b>${h[h.length-1].cm>=h[0].cm?'+':''}${Math.round(100*(h[h.length-1].cm/h[0].cm-1))} %</b>`:''}</td><td>${svgRM(h)}</td></tr>`}).join('')}</table></div>`:'<p class="muted small">Aucune.</p>'}</section>
    <section class="carte"><h3>Ce que montrent ses saisies (S4 à S8)</h3><p><b>AFL2 · s'entraîner</b> ${degTxt(a2.deg)}<br><span class="small">${esc(a2.faits)}</span></p><p><b>AFL3 · coopérer</b> ${degTxt(a3.deg)}<br><span class="small">${esc(a3.faits)}</span></p>
      ${conseilsDe(E).filter(x=>x.av.conseil).length?`<details><summary>Ses conseils au partenaire</summary><ul class="small">${conseilsDe(E).filter(x=>x.av.conseil).map(x=>`<li>${x.S} · ${esc(pre(x.P.nom))} · ${esc(nomA(x.at))} : « ${esc(x.av.conseil)} »${x.x.aide?` (${x.x.aide==='1'?'utile':'pas utile'})`:''}</li>`).join('')}</ul></details>`:''}</section>
-   <section class="carte"><h3>Séances</h3>${sea||'<p class="muted">Aucune séance reçue.</p>'}</section>
+   <section class="carte"><h3>Détail des séances</h3>${sea||'<p class="muted">Aucune séance reçue.</p>'}</section>
    <section class="carte"><h3>Évaluation</h3><p class="small">${noteTxt(k)}</p>${N.appr?`<p class="small"><b>Appréciation</b> : ${esc(N.appr)}</p>`:''}<div class="rangee noprint"><button type="button" class="bt" data-epreuve="${esc(k)}">🏁 Fiche d'épreuve S9</button><button type="button" class="bt" data-bilan8="${esc(k)}">📝 Bilan S8 et appréciation</button></div></section>`;
 }
+/* toucher une ligne du tableau « Séance par séance » : ouvre le détail de la séance */
+document.addEventListener('click',ev=>{const tr=ev.target.closest('tr[data-fs]');if(!tr)return;const S=tr.dataset.fs,d=document.getElementById('det-'+S);DB.ficheS=S;
+  if(d){d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'})}});
 /* ---------- Note : AFL1 /12 (épreuve S9), AFL2 + AFL3 /8 (au fil du cycle) ---------- */
 const num=v=>v===''||v==null||isNaN(+v)?null:+v;
 function totalDe(k){const N=DB.notes[k]||{},m=maxRep(repDe(k)),v=[num(N.prod),num(N.anal),num(N.a2),num(N.a3)];

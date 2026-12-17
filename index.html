@@ -85,6 +85,32 @@ details>summary{font-weight:700}
 .degs{display:flex;gap:6px;margin:6px 0}.degs button{flex:1;min-height:52px;border-radius:12px;border:2px solid var(--trait);background:#fff;font:800 20px var(--d)}.degs button.ici{background:var(--act);border-color:var(--act);color:#fff}
 @media (max-width:640px){.afl1{grid-template-columns:1fr}}
 @media print{nav,.barre,.trace,.noprint,.demo{display:none!important}main{max-width:none}details{display:block}details>*{display:block}}
+/* 17/12/2026 : fiche élève visuelle (modèle demi-fond) et liste des élèves en boutons */
+.fhead{border-radius:14px;padding:14px 16px;margin:-4px -4px 14px;color:#fff;background:var(--act)}.fhead h2{margin:0;color:#fff}.fhead span{font-weight:700;opacity:.95}
+.fblocs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.fbloc{border-radius:14px;padding:10px 12px;border:2px solid;border-top-width:8px}.fbloc h3{margin:0 0 8px;font-size:max(16px,var(--fs-min,15px))}
+.fbloc.a1{border-color:#4d7c0f;background:#f3f8ea}.fbloc.a1 h3{color:#304d09}
+.fbloc.a2{border-color:#2563eb;background:#eff6ff}.fbloc.a2 h3{color:#1d4ed8}
+.fbloc.a3{border-color:#c2410c;background:#fff7ed}.fbloc.a3 h3{color:#9a3412}
+.fbloc.vc{border-color:#94a3b8;background:#f8fafc}.fbloc.vc h3{color:#475569}
+.fitems{display:flex;flex-direction:column;gap:6px}.fit{display:flex;justify-content:space-between;gap:10px;align-items:baseline;background:#fff;border-radius:10px;padding:7px 10px;color:#14181f}
+.fit span{font-weight:700;color:#475569}.fit b{text-align:right}
+.fit.h3,.fseances td.h3{background:#bbf7d0}.fit.h2,.fseances td.h2{background:#e2f5d3}.fit.h1,.fseances td.h1{background:#fde7b0}.fit.h0,.fseances td.h0{background:#fecaca}
+.fseances th,.fseances td{text-align:center;vertical-align:middle;padding:7px 6px}.fseances td.l{text-align:left}.fseances tr.clic{cursor:pointer}.fseances tr.clic:hover td{filter:brightness(.96)}
+.fseances tr.manque td{color:var(--repere)}
+.spill{display:inline-grid;place-items:center;min-width:42px;height:32px;border-radius:999px;background:var(--act);color:#fff;font:800 16px var(--d)}
+.fnav{margin-bottom:10px}
+.rmb{display:flex;flex-direction:column;gap:8px}.rmb-l{display:grid;grid-template-columns:minmax(110px,34%) 1fr auto;gap:10px;align-items:center}
+.rmb-n{font-weight:700;font-size:16px}.rmb-b{position:relative;height:22px;background:#eef1f4;border-radius:6px;overflow:hidden}
+.rmb-b i{position:absolute;left:0;top:0;bottom:0;border-radius:6px}.rmb-f{background:var(--act)}.rmb-d{background:#9aa5b1;z-index:1;opacity:.55;top:6px!important;bottom:6px!important}
+.rmb-v{font:800 16px var(--d);white-space:nowrap}.rmb-v small{font-size:14px}.rmb-v .up{color:#15803d}.rmb-v .down{color:#b42318}
+.elv{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin:10px 0}
+.elv button{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 12px;border-radius:14px;border:2px solid var(--trait);background:#fff;text-align:left;cursor:pointer}
+.elv button:hover{border-color:var(--act)}.elv b{flex:1}.elv small{color:var(--repere);font-size:14px}
+.epst{display:inline-block;width:14px;height:14px;min-width:14px;border-radius:50%;flex:none;vertical-align:-1px}.epst.e-ok{background:#15803d}.epst.e-ab{background:#b42318}.epst.e-non{background:#c8cfd8}
+.fseances .nw{white-space:nowrap}.fseances .exc{display:none}
+@media (max-width:560px){.fseances th:nth-child(2),.fseances td:nth-child(2){display:none}.fseances .exl{display:none}.fseances .exc{display:inline}.fseances th,.fseances td{padding:6px 3px;font-size:15px}.fseances .spill{min-width:36px;height:28px;font-size:14px}.rmb-l{grid-template-columns:1fr auto}.rmb-b{grid-column:1/-1;order:3}}
+@media print{.fhead,.fbloc,.fit,.fseances td,.spill,.rmb-b i{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style>
 <style>@media print{:root{--fs-min:0px}}</style>
 <link rel="stylesheet" href="eps-charte-v1.css">
