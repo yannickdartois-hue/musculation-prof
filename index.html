@@ -111,6 +111,40 @@ details>summary{font-weight:700}
 .fseances .nw{white-space:nowrap}.fseances .exc{display:none}
 @media (max-width:560px){.fseances th:nth-child(2),.fseances td:nth-child(2){display:none}.fseances .exl{display:none}.fseances .exc{display:inline}.fseances th,.fseances td{padding:6px 3px;font-size:15px}.fseances .spill{min-width:36px;height:28px;font-size:14px}.rmb-l{grid-template-columns:1fr auto}.rmb-b{grid-column:1/-1;order:3}}
 @media print{.fhead,.fbloc,.fit,.fseances td,.spill,.rmb-b i{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+/* 17/12/2026 (2) : toutes les saisies en visuel */
+.rch{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}.rn{display:inline-grid;place-items:center;min-width:34px;height:34px;border-radius:10px;font:800 18px var(--d);color:#1c2128}
+.rch i{font-style:italic}.rs{font-size:14px;font-weight:700;color:#475569;background:#eef1f4;border-radius:999px;padding:2px 8px}
+.coh{display:inline-block;margin-left:6px;font-size:14px;font-weight:800;border-radius:999px;padding:2px 8px}.coh.ok{background:#dcfce7;color:#14532d}.coh.ko{background:#fef3c7;color:#7c2d12}.coh.stop{background:#fee2e2;color:#7f1d1d}
+.tg{display:inline-block;margin:2px 4px 2px 0;font-size:14px;font-weight:700;border-radius:999px;padding:3px 10px;background:#eef1f4;color:#334155}.tg.ok{background:#dcfce7;color:#14532d}.tg.mi{background:#fef3c7;color:#7c2d12}.tg.ko{background:#fee2e2;color:#7f1d1d}
+.exv{border:1px solid var(--trait);border-radius:12px;padding:8px 10px;margin:8px 0;background:#fff}.exv-h{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline;margin-bottom:4px}
+.exv-l{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0}.lab{min-width:110px;font-size:14px;font-weight:700;color:var(--repere)}
+.cb{background:#fff7ed;border-left:5px solid #c2410c;border-radius:8px;padding:6px 10px;margin-top:6px}.cb-t{font-weight:800;margin-right:6px}
+.cit{margin:6px 0;font-size:16px}.okt{color:#15803d;font-weight:700;font-size:14px}.kot{color:#b42318;font-weight:700;font-size:14px}
+.bil{margin-top:8px;padding:8px 10px;background:#f8fafc;border-radius:10px}
+details.sv{border:1px solid var(--trait);border-radius:12px;margin:8px 0;padding:6px 10px}details.sv>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:700}
+.sv-c{margin:6px 0}.serie{display:flex;flex-wrap:wrap;align-items:center;gap:4px}.sr{background:#eef1f4;border-radius:8px;padding:3px 8px;font-weight:700;font-size:15px}.sr.ok{background:#dcfce7}.fl{color:var(--repere)}
+.rl{display:grid;grid-template-columns:110px 1fr;gap:10px;padding:8px 0;border-top:1px solid var(--trait)}.rl-s small{display:block;color:var(--repere);font-size:13px;margin-top:3px}
+.rl-x{display:flex;flex-direction:column;gap:6px}.rx{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.rx-n{min-width:150px;font-weight:700;font-size:15px}
+.mots{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;padding:6px 0}.mots span{font-weight:700;color:#304d09}.mots small{color:var(--repere);font-size:13px}
+@media (max-width:560px){.rl{grid-template-columns:1fr}.rx-n{min-width:0;width:100%}.lab{min-width:0;width:100%}}
+@media print{details.sv{break-inside:avoid}.rn,.tg,.coh,.sr{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.rm-manq{background:#fef2f2;border:2px solid #fecaca;border-radius:12px;padding:8px 10px;margin-bottom:10px}.rm-manq>div{margin-top:6px}
+/* 17/12/2026 (3) : fiche en onglets, un seul code couleur (vert/orange/rouge ; échelle 1-10 pour les ressentis seulement) */
+.fbloc.a1,.fbloc.a2,.fbloc.a3,.fbloc.vc,.fbloc{border:1px solid var(--trait);border-top:6px solid var(--act);background:#fff}.fbloc h3{color:var(--act-fonce)!important}
+.ftabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.ftabs button{flex:1 1 auto;min-height:52px;border-radius:12px;border:2px solid var(--trait);background:#fff;font:800 17px var(--d);cursor:pointer;padding:6px 10px}
+.ftabs button.ici{background:var(--act);border-color:var(--act);color:#fff}.badge{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:999px;background:#b42318;color:#fff;font-size:14px;padding:0 6px}
+.fpane{display:none}.t-syn .p-syn,.t-seances .p-seances,.t-charges .p-charges,.t-coach .p-coach,.t-note .p-note{display:block}
+.averif .av{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;text-align:left;min-height:48px;margin:6px 0;padding:8px 12px;border-radius:12px;border:0;font:700 16px var(--t);cursor:pointer}
+.averif .av.ko{background:#fee2e2;color:#7f1d1d}.averif .av.mi{background:#fef3c7;color:#7c2d12}.averif .av b{font-size:24px}.averif.rien h3{color:#15803d;margin:0}
+.sp-l{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;position:sticky;top:0;background:#fff;padding:6px 0;z-index:2}
+.sp-b{min-width:52px;min-height:48px;border-radius:12px;border:2px solid transparent;font:800 17px var(--d);cursor:pointer}.sp-b.ok{background:#dcfce7;color:#14532d}.sp-b.ab{background:#fee2e2;color:#7f1d1d}.sp-b.non{background:#eef1f4;color:#5b6470}
+.sp-b.ici{border-color:#12222b;background:#12222b;color:#fff}
+.sv1{display:none}.sv1.ici{display:block}.sh{display:flex;align-items:center;gap:10px;font-size:20px;margin:4px 0}.sv-nav{justify-content:space-between;margin-top:12px}
+.grille{border-collapse:separate;border-spacing:3px;min-width:100%}.grille th,.grille td{padding:5px 6px;border-radius:8px;text-align:center;font-size:15px;vertical-align:middle}.grille th.l{text-align:left;font-size:14px;min-width:150px;background:#f8fafc}
+.grille td b{display:block;font:800 16px var(--d)}.grille td small{display:block;font-size:12px;color:#334155}.grille td.g-ab{background:#fee2e2;color:#7f1d1d;font-weight:700}.grille td.g-rm{background:#eef5e3}.grille td.g-max{font-weight:800;white-space:nowrap}
+.leg{display:flex;flex-wrap:wrap;gap:3px;align-items:center;margin:10px 0}.leg span{display:inline-grid;place-items:center;width:30px;height:26px;border-radius:6px;font:800 14px var(--d)}.leg small{margin-left:8px;color:var(--repere)}
+@media print{.fiche-o .p-syn,.fiche-o .p-charges{display:block!important}.fiche-o .p-seances,.fiche-o .p-coach,.fiche-o .p-note,.averif .av b{display:none!important}
+ .p-charges .carte:not(.grille-c){display:none}.carte{break-inside:avoid;box-shadow:none}.grille td,.grille th,.leg span,.averif .av,.sp-b{-webkit-print-color-adjust:exact;print-color-adjust:exact}.grille th,.grille td{font-size:11px;padding:2px 3px}.grille td b{font-size:12px}}
 </style>
 <style>@media print{:root{--fs-min:0px}}</style>
 <link rel="stylesheet" href="eps-charte-v1.css">
