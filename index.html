@@ -145,6 +145,12 @@ details.sv{border:1px solid var(--trait);border-radius:12px;margin:8px 0;padding
 .leg{display:flex;flex-wrap:wrap;gap:3px;align-items:center;margin:10px 0}.leg span{display:inline-grid;place-items:center;width:30px;height:26px;border-radius:6px;font:800 14px var(--d)}.leg small{margin-left:8px;color:var(--repere)}
 @media print{.fiche-o .p-syn,.fiche-o .p-charges{display:block!important}.fiche-o .p-seances,.fiche-o .p-coach,.fiche-o .p-note,.averif .av b{display:none!important}
  .p-charges .carte:not(.grille-c){display:none}.carte{break-inside:avoid;box-shadow:none}.grille td,.grille th,.leg span,.averif .av,.sp-b{-webkit-print-color-adjust:exact;print-color-adjust:exact}.grille th,.grille td{font-size:11px;padding:2px 3px}.grille td b{font-size:12px}}
+/* 17/12/2026 (4) : repères classe, saisie de note dans la fiche, pilotage par élève */
+.fit b .cls{display:block;font:600 13px var(--t);color:var(--repere)}
+.nts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.nt{display:flex;flex-direction:column;gap:4px;font-weight:700}.nt input{font-size:22px;min-height:52px;width:100%;max-width:160px}.nt small{color:var(--repere);font-weight:400}
+.pv{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--trait)}.pv>div{flex:1;min-width:220px}
+.nomb2{min-height:48px;min-width:200px;padding:6px 12px;border-radius:12px;border:2px solid var(--act);background:var(--act-pale);font:700 17px var(--t);text-align:left;cursor:pointer}.nomb2 b{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:999px;background:#b42318;color:#fff;font-size:14px;margin-left:4px}
+.ech-e{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px 12px}.ech-e div{display:flex;align-items:center;gap:8px}.ech-e span{display:inline-grid;place-items:center;min-width:34px;height:30px;border-radius:8px;font:800 16px var(--d)}.ech-e i{font-weight:700}.ech-e small{color:var(--repere);font-size:13px}
 </style>
 <style>@media print{:root{--fs-min:0px}}</style>
 <link rel="stylesheet" href="eps-charte-v1.css">
