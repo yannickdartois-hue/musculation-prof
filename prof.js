@@ -340,7 +340,8 @@ function suivant(E,S,at){const mob=mobDe(E,S);for(let j=+S.slice(1)+1;j<=9;j++){
 function verifReg(c,r,r2){if(!r2)return null;const n=v=>+v||0;
   switch(c){case 'chargeP':return n(r2.charge)>n(r.charge);case 'chargeM':return n(r2.charge)<n(r.charge);case 'serie':return n(r2.series)>n(r.series);case 'reps':return n(r2.reps)>n(r.reps);
     case 'garde':return Math.abs(n(r2.charge)-n(r.charge))<=1&&n(r2.series)===n(r.series)&&n(r2.reps)===n(r.reps);default:return null}}
-const bilanOk=b=>!!(b&&b.obj&&b.cons&&b.vecu&&b.reg);
+/* 18/12/2026 : bilan simplifié (objectif + « ce que je change ») ; l'ancien bilan (6 questions) reste lu */
+const bilanOk=b=>!!(b&&b.obj&&((b.cons&&b.vecu&&b.reg)||(b.ameliorer||'').trim().length>=3));
 const ratio=(a,b)=>b>=2?a/b:null;
 const degreDe=s=>s==null?null:s<.4?1:s<.6?2:s<.8?3:4;
 function indicAFL2(E){
@@ -356,21 +357,24 @@ function indicAFL2(E){
       const y=suivant(E,S,at),v=y?verifReg(nx.c,x.real,y[1].real):null;if(v!=null){regN++;if(v)reg++}})});
   const parts=[ratio(sAn,sEx),ratio(jus,jusN),ratio(reg,regN),aBil?ratio(bil,bilN):null].filter(v=>v!=null);
   const score=ex>=3&&parts.length?parts.reduce((a,b)=>a+b,0)/parts.length:null;
-  const faits=[`${sAn}/${sEx} séance${sEx>1?'s':''} avec l’exercice clé analysé (ressenti, réserve, choix)`,jusN?`analyse juste ${jus}/${jusN}`:'',regN?`régulations appliquées la séance suivante ${reg}/${regN}`:'',aBil?`bilans complets ${bil}/${bilN}`:''].filter(Boolean);
+  const faits=[`${sAn}/${sEx} séance${sEx>1?'s':''} avec des exercices analysés (ressenti, réserve, suite)`,jusN?`analyse juste ${jus}/${jusN}`:'',regN?`régulations appliquées la séance suivante ${reg}/${regN}`:'',aBil?`bilans complets ${bil}/${bilN}`:''].filter(Boolean);
   return {ex,an,sAn,sEx,jus,jusN,reg,regN,bil,bilN,score,deg:degreDe(score),faits:ex>=3?faits.join(' · '):'pas assez de saisies (moins de 3 exercices de S4 à S8)'};
 }
 function conseilsDe(E){const L=[];S_AFL.forEach(S=>partenaires(E,S).forEach(P=>exosReal(P.seances[S]).forEach(([at,x])=>{const av=x.avis;if(av&&norm(av.par)===norm(E.nom))L.push({S,at,P,x,av})})));return L}
 function indicAFL3(E){
   let poss=0;S_AFL.forEach(S=>{if(E.abs[S])return;partenaires(E,S).forEach(P=>{if(!P.abs[S])poss+=exosReal(P.seances[S]).length})});
   const L=conseilsDe(E);let fi=0,con=0,ut=0,utN=0,ten=0,tenN=0,niv=0;
+  let eff=0,effN=0,tenus=0,vus=0;   /* 18/12/2026 : coaching simplifié (tenu / à revoir + conseil) */
   L.forEach(({S,at,P,x,av})=>{const plein=av.conseil||av.cle||(av.signes||[]).length;if(!plein)return;fi++;
+    if(av.cle){vus++;if(av.cle==='1')tenus++}
+    if(av.cle==='0'&&av.conseil){const y=suivant(P,S,at);if(y&&y[1].avis&&y[1].avis.cle){effN++;if(y[1].avis.cle==='1')eff++}}
     niv=Math.max(niv,av.obj&&av.obj.k&&av.obj.v!==''&&av.obj.v!=null?3:av.propres!=null?2:1);
     if(av.conseil){con++;const y=suivant(P,S,at);if(y&&y[1].aide){utN++;if(y[1].aide==='1')ut++}}
     if(av.obj&&av.obj.k&&av.obj.v!==''&&av.obj.v!=null){const y=suivant(P,S,at);if(y){tenN++;if(objTenuM(av.obj,y[1].real))ten++}}});
-  const parts=[poss>=2?Math.min(1,fi/poss):null,ratio(ut,utN),ratio(ten,tenN)].filter(v=>v!=null);
+  const parts=[poss>=2?Math.min(1,fi/poss):null,ratio(ut,utN),ratio(ten,tenN),ratio(eff,effN)].filter(v=>v!=null);
   const score=fi?(parts.length?parts.reduce((a,b)=>a+b,0)/parts.length:null):0;
-  const faits=[`${fi} observation(s) sur ${poss} exercice(s) du partenaire`,`${con} conseil(s) écrit(s)`,utN?`conseils jugés utiles ${ut}/${utN}`:'',tenN?`objectifs fixés tenus ${ten}/${tenN}`:'',niv?`niveau de coaching ${niv}/3`:''].filter(Boolean);
-  return {poss,fi,con,ut,utN,ten,tenN,niv,score,deg:fi?degreDe(score):(poss?1:null),faits:poss?faits.join(' · '):'pas de partenaire observé de S4 à S8'};
+  const faits=[`${fi} observation(s) sur ${poss} exercice(s) du partenaire`,`${con} conseil(s) écrit(s)`,utN?`conseils jugés utiles ${ut}/${utN}`:'',tenN?`objectifs fixés tenus ${ten}/${tenN}`:'',effN?`« à revoir » devenu « tenu » la séance suivante ${eff}/${effN}`:'',niv?`niveau de coaching ${niv}/3`:''].filter(Boolean);
+  return {poss,fi,con,ut,utN,ten,tenN,niv,eff,effN,tenus,vus,toutTenu:vus>=5&&tenus===vus,score,deg:fi?degreDe(score):(poss?1:null),faits:poss?faits.join(' · '):'pas de partenaire observé de S4 à S8'};
 }
 const repDe=k=>{const N=DB.notes[k]||{},E=DB.eleves[k];return N.rep||(E&&E.afl&&E.afl.rep)||''};
 const maxRep=rep=>{const m=/^(\d)\/(\d)$/.exec(rep||'');return m?[+m[1],+m[2]]:null};
@@ -827,6 +831,7 @@ function aVerifier(E,k){const A=[],ex=S=>exosReal(E.seances[S]||{});
   const sb=S_AFL.filter(S=>E.recu[S]&&!E.abs[S]&&ex(S).length&&!(E.seances[S]||{}).bilan);if(sb.length)A.push(['mi',`Bilan non fait : ${sb.join(', ')}`,'S:'+sb[0]]);
   {const R=SIDS.flatMap(S=>ex(S).filter(([,x])=>x.aide==='0').map(()=>S));if(R.length)A.push(['mi',`${R.length} conseil${R.length>1?'s':''} de son coach jugé${R.length>1?'s':''} pas utile${R.length>1?'s':''} (${[...new Set(R)].join(', ')})`,'coach'])}
   {const D=conseilsDe(E).filter(c=>c.x.aide==='0');if(D.length)A.push(['mi',`${D.length} de ses conseils au partenaire jugé${D.length>1?'s':''} pas utile${D.length>1?'s':''} (${[...new Set(D.map(c=>c.S))].join(', ')})`,'coach'])}
+  {const a3=indicAFL3(E);if(a3.toutTenu)A.push(['mi',`Coach : « tenu » à chaque fois (${a3.vus}/${a3.vus}), jamais « à revoir » : observe-t-il vraiment ?`,'coach'])}
   if(E.recu.S7&&!E.abs.S7&&!(E.projet&&E.projet.mob))A.push(['mi','S7 reçue mais pas de projet (mobile non choisi)','syn']);
   {const F=SIDS.filter(S=>(E.seances[S]||{}).forme&&E.seances[S].forme<=2);if(F.length)A.push([F.length>=2?'ko':'mi',`Forme du jour basse (fatigué) : ${F.join(', ')}`,'S:'+F[0]])}
   const nAbs=Object.keys(E.abs).length;if(nAbs>=2)A.push(['ko',`${nAbs} absences (${Object.keys(E.abs).join(', ')})`,'syn']);
@@ -877,8 +882,8 @@ function vFiche(){
      ${A.map(([c,t,go])=>`<button type="button" class="av ${c}" data-go="${esc(go)}"><span>${esc(t)}</span><b class="noprint">›</b></button>`).join('')}</section>
     <section class="carte"><div class="fblocs">
      ${bloc('🏋️ Produire · AFL1',[it('Charges max mesurées',(NR-nM)+' / '+NR,heatR((NR-nM)/NR),cl(MC.rm!=null?fM1(MC.rm):null)),it('Progression moyenne',pr?(pr.moy>=0?'+':'')+pr.moy+' %':'–',pr?pr.moy>=10?'h3':pr.moy>=5?'h2':pr.moy>0?'h1':'h0':'',cl(MC.pr!=null?(MC.pr>=0?'+':'')+fM1(MC.pr)+' %':null)),it('Épreuve S9',N.prod!=null&&N.prod!==''?`${fN(N.prod)}/${DB.cfg.prod} · ${fN(N.anal)}/${DB.cfg.anal}`:'–')])}
-     ${bloc('📒 S’entraîner · AFL2',[it('Degré proposé',a2.deg?a2.deg+' / 4':'–',heatDeg(a2.deg),cl(MC.a2!=null?fM1(MC.a2):null)),it('Exercice clé analysé',a2.sEx?fRat(a2.sAn,a2.sEx)+' séances':'–',a2.sEx?heatR(a2.sAn/a2.sEx):''),a2.regN?it('Régulations appliquées',fRat(a2.reg,a2.regN),heatR(a2.reg/a2.regN)):'',a2.bilN?it('Bilans complets',fRat(a2.bil,a2.bilN),heatR(a2.bil/a2.bilN)):''])}
-     ${bloc('🤝 Coacher · AFL3',[it('Degré proposé',a3.deg?a3.deg+' / 4':'–',heatDeg(a3.deg),cl(MC.a3!=null?fM1(MC.a3):null)),it('Observations du partenaire',fRat(a3.fi,a3.poss),a3.poss?heatR(a3.fi/a3.poss):''),it('Conseils écrits',a3.con||'0'),a3.utN?it('Conseils jugés utiles',fRat(a3.ut,a3.utN),heatR(a3.ut/a3.utN)):''])}
+     ${bloc('📒 S’entraîner · AFL2',[it('Degré proposé',a2.deg?a2.deg+' / 4':'–',heatDeg(a2.deg),cl(MC.a2!=null?fM1(MC.a2):null)),it('Séances analysées',a2.sEx?fRat(a2.sAn,a2.sEx):'–',a2.sEx?heatR(a2.sAn/a2.sEx):''),a2.regN?it('Régulations appliquées',fRat(a2.reg,a2.regN),heatR(a2.reg/a2.regN)):'',a2.bilN?it('Bilans complets',fRat(a2.bil,a2.bilN),heatR(a2.bil/a2.bilN)):''])}
+     ${bloc('🤝 Coacher · AFL3',[it('Degré proposé',a3.deg?a3.deg+' / 4':'–',heatDeg(a3.deg),cl(MC.a3!=null?fM1(MC.a3):null)),it('Observations du partenaire',fRat(a3.fi,a3.poss),a3.poss?heatR(a3.fi/a3.poss):''),it('Conseils écrits',a3.con||'0'),a3.effN?it('« À revoir » corrigé ensuite',fRat(a3.eff,a3.effN),heatR(a3.eff/a3.effN)):a3.utN?it('Conseils jugés utiles',fRat(a3.ut,a3.utN),heatR(a3.ut/a3.utN)):''])}
      ${bloc('🎒 Présence · note',[it('Séances reçues',nRecu+' / '+SIDS.length,heatR(nRecu/Math.max(1,SIDS.indexOf(derS)+1)),cl(MC.rec!=null?fM1(MC.rec):null)),it('Absences',nAbs||'0',nAbs>=2?'h0':nAbs?'h1':'h3',cl(MC.abs!=null?fM1(MC.abs):null)),it('Note',tot.tot==null?'–':String(tot.tot).replace('.',',')+' / 20')])}
     </div></section>
     <section class="carte"><h3>Ses séances en un coup d'œil</h3><div class="tbw"><table class="tb fseances"><tr><th>Séance</th><th></th><th>Reçue</th><th><span class="exl">Exercices</span><span class="exc">Exos</span></th><th><span class="exl">Ressenti</span><span class="exc">Res.</span></th><th>Coach</th><th>Bilan</th></tr>${SIDS.map(S=>ligneSeanceFiche(E,S).replace('data-fs=','data-fs2=')).join('')}</table></div>
