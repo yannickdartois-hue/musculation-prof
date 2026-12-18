@@ -114,11 +114,29 @@ integrer=function(classe,x,S,meta){
 /* bouton dans l'onglet Séances + repère « saisi par le prof » */
 const _vFiche=vFiche;
 vFiche=function(){let h=_vFiche();const E=DB.eleves[DB.eleve];if(!E)return h;
+  h=h.replace('<button type="button" class="bt" onclick="print()">',`<button type="button" class="bt act" data-qrdon="${esc(DB.eleve)}">📲 Nouveau téléphone</button><button type="button" class="bt" onclick="print()">`);
   return h.replace(/data-sv="(S\d)">/g,(m,S)=>{const r=E.recu[S],pr=r&&r.src==='prof';
     return m+`<div class="rangee noprint mbar">${pr?'<span class="mtag">✏️ saisi par le prof</span>':''}<button type="button" class="bt" data-main="${S}">✏️ ${E.recu[S]||E.abs[S]?'Modifier à la main':'Saisir à la main'}</button></div>`})};
 const _ligne=ligneSeanceFiche;
 ligneSeanceFiche=function(E,S){const h=_ligne(E,S),r=E.recu[S];
   return r&&r.src==='prof'?h.replace(/<\/span><\/th>/,'</span><br><small class="mtag">✏️ prof</small></th>'):h};
+
+/* 18/12/2026 : QR « Rendre ses données » : l'élève récupère sur le téléphone du jour (nouveau téléphone, carnet recréé, autre binôme)
+   ses charges max, ses séances, son projet. L'appli élève complète sans rien écraser. */
+async function qrDonnees(k){const E=DB.eleves[k];if(!E)return;
+  const rm={};Object.entries(E.rm||{}).forEach(([at,r])=>{r=rmLong(r);if(r&&r.cm)rm[at]=[r.cm,r.dix||0,r.mode||'',r.S||'',r.date||'',(r.hist||[]).slice(-3).map(h=>[h.cm,h.S||'',h.date||'',h.mode||''])]});
+  const se={},ab=[];SIDS.forEach(S=>{if(E.abs[S]){ab.push(S);return}const d=E.seances[S];if(!d||!E.recu[S])return;const x={};
+    exosReal(d).forEach(([at,v])=>{const r=v.ressenti||{};x[at]=[v.real.series,v.real.reps,v.real.charge??null,r.note||0,r.sens||'',v.rir||'',(v.next||{}).c||'']});
+    const o={x};if(d.bilan&&(d.bilan.obj||d.bilan.ameliorer))o.b=[d.bilan.obj||'',String(d.bilan.ameliorer||'').slice(0,120)];
+    if(Object.keys(x).length||o.b)se[S]=o});
+  const pack=lite=>({a:'MUS',v:1,t:'CA',c:E.classe||'',e:E.nom,rm,se:lite?{}:se,ab,pr:E.projet||null,ch:E.choix?{mob:E.choix.mob,pourquoi:String(E.choix.pourquoi||'').slice(0,160)}:null,af:E.afl||null});
+  let svg,lite=false;try{svg=svgQR(await encoderQR(pack(false)))}catch(e){try{svg=svgQR(await encoderQR(pack(true)));lite=true}catch(e2){svg='<p class="alerte">Trop de données pour un QR.</p>'}}
+  fen(`<h3>📲 Données de ${esc(E.nom)}</h3><div class="qrbox">${svg}</div>
+   <p class="small">Sur le téléphone du jour, ${esc(pre(E.nom))} ouvre le carnet de son groupe, puis touche <b>« 📷 Scanner le QR du prof »</b> (ou onglet Charges max → « Récupérer mes données »).</p>
+   <p class="small">${Object.keys(rm).length} charge(s) max${lite?'':' · '+Object.keys(se).length+' séance(s)'}${E.projet?' · projet':''}. Rien n'est écrasé : le carnet est seulement complété.${lite?' <b>Séances non incluses</b> (trop de données pour un QR).':''}</p>
+   <p class="small muted">Deux élèves à remettre sur ce téléphone ? Faites-le pour chacun.</p><p><button type="button" class="bt" data-fermer>Fermer</button></p>`,false)}
+window.qrDonnees=qrDonnees;
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-qrdon]');if(!b)return;ev.preventDefault();qrDonnees(b.dataset.qrdon)});
 
 const st=document.createElement('style');st.textContent=`
 .mbar{justify-content:flex-end;align-items:center;margin:0 0 8px}.mtag{background:#fef3c7;color:#78350f;border-radius:999px;padding:2px 10px;font-size:15px;font-weight:700}
