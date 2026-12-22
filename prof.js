@@ -195,7 +195,7 @@ function journal(t,err){DB.journal.unshift({t,err:!!err,d:new Date().toISOString
 function eleveDe(classe,nom){const k=cleE(classe,nom);let E=DB.eleves[k];
   if(!E)E=DB.eleves[k]={classe:classe||'',nom,seances:{},recu:{},rm:{},abs:{},ajust:[],maj:0};return [k,E]}
 /* charges de référence : format abrégé du QR → objet */
-function rmLong(a){if(!Array.isArray(a))return a;return {cm:a[0],dix:a[1]||null,mode:a[2]||'',S:a[3]||'',date:a[4]||'',hist:(a[5]||[]).map(h=>({cm:h[0],S:h[1]||'',date:h[2]||'',mode:h[3]||''}))}}
+function rmLong(a){if(!Array.isArray(a))return a;return {cm:a[0],dix:a[1]||null,mode:a[2]||'',S:a[3]||'',date:a[4]||'',hist:(a[5]||[]).map(h=>({cm:h[0],S:h[1]||'',date:h[2]||'',mode:h[3]||''})),...(a[6]?{min:1}:{})}}
 const binCle=l=>(l||[]).map(norm).sort().join('+');
 /* x = {e:nom, D:séance, rm, ab, pr, ch, af, aj, ti} ; meta = {ts, src, date, bin:[noms], liste, id} */
 function integrer(classe,x,S,meta){
@@ -802,7 +802,7 @@ function seanceVisuel(E,S,pa){const d=E.seances[S]||{},s=SEANCES.find(x=>x.id===
   const rmS=(S==='S2'||S==='S3')?Object.entries(E.rm).filter(([,r])=>r.S===S):[];
   return `<details id="det-${S}" class="sv"${S===DB.ficheS?' open':''}><summary><span class="spill">${S}</span> ${esc(s.titre||'')} <span class="muted small">· avec ${esc((pa.find(p=>p[0]===S)||[])[1]||'')} · ${esc((E.recu[S]||{}).date||'')}</span></summary>
    <div class="sv-c">${d.forme?tagC('Forme du jour : '+(['','😫 très fatigué','😕 fatigué','😐 normal','🙂 en forme','😀 très en forme'][d.forme]||d.forme),d.forme<=2?'ko':d.forme>=4?'ok':''):''}${ec?tagC('Échauffement '+ec[0]+' / '+ec[1],ec[0]>=ec[1]?'ok':ec[0]>=ec[1]/2?'mi':'ko'):''}${S==='S1'&&d.circuit?tagC(Object.keys(d.circuit).length+' ateliers du circuit',''):''}</div>
-   ${rmS.length?`<div class="exv-l"><span class="lab">Charges max</span>${rmS.map(([at,r])=>tagC(esc(nomA(at))+' '+fKg(r.cm)+(r.dix?' (10 RM '+fKg(r.dix)+')':''),'')).join('')}</div>`:''}
+   ${rmS.length?`<div class="exv-l"><span class="lab">Charges max</span>${rmS.map(([at,r])=>tagC(esc(nomA(at))+' '+fKg(r.cm)+(r.dix?' (10 RM '+(r.min?'≥ ':'')+fKg(r.dix)+')':''),'')).join('')}</div>`:''}
    ${ex.map(([at,x])=>exoVisuel(E,S,at,x,mob)).join('')}
    ${bilanVisuel(d.bilan)}${d.analyse?`<p class="cit">📝 Analyse : « ${esc(d.analyse)} »</p>`:''}</details>`}
 /* 17/12/2026 (3) : fiche en ONGLETS — Synthèse (À vérifier en tête) · Séances (une à la fois, S1 à S9) · Charges (grille exercices × séances)
@@ -906,7 +906,7 @@ function vFiche(){
      ${rm.length?`<p class="noprint"><button type="button" class="bt act" data-act="qrrm">📲 QR de ses charges max</button> <span class="small muted">si l'élève a changé de téléphone ou de groupe</span></p>`:''}</section>
     <section class="carte grille-c"><h3>Exercices × séances</h3>${grilleExos(E)}${legendeEchelle()}</section>
     ${testsVisuel(E)}
-    ${rm.length?`<section class="carte"><details><summary><b>Historique détaillé</b> (séance · charge · origine)</summary><div class="tbw"><table class="tb small"><tr><th>Exercice</th><th>Évolution</th><th></th></tr>${rm.map(([at,r])=>{const h=histRM(r);return `<tr><td>${esc(nomA(at))}${r.dix?`<br><span class="muted">10 RM ${fKg(r.dix)}</span>`:''}</td><td>${h.map(x=>`${esc(x.S||x.date||'')} ${fKg(x.cm)} <span class="muted">(${esc(MODE_TXT[x.mode]||x.mode||'')})</span>`).join(' → ')}${h.length>1?` · <b>${h[h.length-1].cm>=h[0].cm?'+':''}${Math.round(100*(h[h.length-1].cm/h[0].cm-1))} %</b>`:''}</td><td>${svgRM(h)}</td></tr>`}).join('')}</table></div></details></section>`:''}
+    ${rm.length?`<section class="carte"><details><summary><b>Historique détaillé</b> (séance · charge · origine)</summary><div class="tbw"><table class="tb small"><tr><th>Exercice</th><th>Évolution</th><th></th></tr>${rm.map(([at,r])=>{const h=histRM(r);return `<tr><td>${esc(nomA(at))}${r.dix?`<br><span class="muted">10 RM ${r.min?'≥ ':''}${fKg(r.dix)}</span>`:''}</td><td>${h.map(x=>`${esc(x.S||x.date||'')} ${fKg(x.cm)} <span class="muted">(${esc(MODE_TXT[x.mode]||x.mode||'')})</span>`).join(' → ')}${h.length>1?` · <b>${h[h.length-1].cm>=h[0].cm?'+':''}${Math.round(100*(h[h.length-1].cm/h[0].cm-1))} %</b>`:''}</td><td>${svgRM(h)}</td></tr>`}).join('')}</table></div></details></section>`:''}
     <section class="carte"><h3>Projet d'entraînement</h3>${pj.mob?`<div class="tbw"><table class="tb small"><tr><th>Exercice</th><th>Séries × rép.</th><th>%</th><th>Charge prévue</th></tr>${(pj.exos||[]).map(x=>{const r=E.rm[x.at],a=ATELIERS.find(z=>z.id===x.at),ch=r&&x.pct&&a?chargeReelle(supE(E,a.id),r.cm*x.pct/100):null;return `<tr><td>${esc(nomA(x.at))}</td><td>${x.series} × ${x.reps}</td><td>${x.pct||'—'}</td><td>${ch?fKg(ch.charge):'—'}</td></tr>`}).join('')}</table></div>
      ${(E.ajust||[]).length?`<p class="small"><b>Ajustements</b> : ${E.ajust.map(a=>`${a.S} ${esc(nomA(a.at))} : ${esc(a.txt||'')}${a.pourquoi?' (« '+esc(a.pourquoi)+' »)':''}`).join(' · ')}</p>`:''}`:'<p class="muted small">Pas encore de projet (S7).</p>'}</section>
    </div>
@@ -1110,7 +1110,7 @@ document.addEventListener('click',async ev=>{
     case 'coller': await importerListe([], $('#impTxt').value, $('#impNom').value.trim()||prompt('Nom de la classe ou du groupe :')||'');break;
     case 'qr': montrerQR(c);break;
     case 'qrrm':{const E=DB.eleves[DB.eleve];if(!E)break;   /* v1.6 : QR des charges max d'un élève (historique limité aux 3 dernières valeurs) */
-      const rm={};Object.entries(E.rm||{}).forEach(([at,r])=>{r=rmLong(r);if(r&&r.cm)rm[at]=[r.cm,r.dix||0,r.mode||'',r.S||'',r.date||'',(r.hist||[]).slice(-3).map(h=>[h.cm,h.S||'',h.date||'',h.mode||''])]});
+      const rm={};Object.entries(E.rm||{}).forEach(([at,r])=>{r=rmLong(r);if(r&&r.cm)rm[at]=[r.cm,r.dix||0,r.mode||'',r.S||'',r.date||'',(r.hist||[]).slice(-3).map(h=>[h.cm,h.S||'',h.date||'',h.mode||'']),...(r.min?[1]:[])]});
       const txt=await encoderQR({a:'MUS',v:1,t:'RM',c:E.classe||'',e:E.nom,rm});let svg;try{svg=svgQR(txt)}catch(e){svg='<p class="alerte">Trop de données pour un QR.</p>'}
       fen(`<h3>📲 Charges max de ${esc(E.nom)}</h3><div class="qrbox">${svg}</div><p class="small">Dans l'appli élève : onglet <b>Charges max</b> → « 📷 Récupérer mes charges max ». ${Object.keys(rm).length} charge(s). Une charge déjà dans le carnet n'est remplacée que si celle-ci est plus complète.</p><p><button type="button" class="bt" data-fermer>Fermer</button></p>`);break}
     case 'qrpuiss': qrPuissance(c);break;

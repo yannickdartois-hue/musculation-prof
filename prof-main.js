@@ -124,7 +124,7 @@ ligneSeanceFiche=function(E,S){const h=_ligne(E,S),r=E.recu[S];
 /* 18/12/2026 : QR « Rendre ses données » : l'élève récupère sur le téléphone du jour (nouveau téléphone, carnet recréé, autre binôme)
    ses charges max, ses séances, son projet. L'appli élève complète sans rien écraser. */
 async function qrDonnees(k){const E=DB.eleves[k];if(!E)return;
-  const rm={};Object.entries(E.rm||{}).forEach(([at,r])=>{r=rmLong(r);if(r&&r.cm)rm[at]=[r.cm,r.dix||0,r.mode||'',r.S||'',r.date||'',(r.hist||[]).slice(-3).map(h=>[h.cm,h.S||'',h.date||'',h.mode||''])]});
+  const rm={};Object.entries(E.rm||{}).forEach(([at,r])=>{r=rmLong(r);if(r&&r.cm)rm[at]=[r.cm,r.dix||0,r.mode||'',r.S||'',r.date||'',(r.hist||[]).slice(-3).map(h=>[h.cm,h.S||'',h.date||'',h.mode||'']),...(r.min?[1]:[])]});
   const se={},ab=[];SIDS.forEach(S=>{if(E.abs[S]){ab.push(S);return}const d=E.seances[S];if(!d||!E.recu[S])return;const x={};
     exosReal(d).forEach(([at,v])=>{const r=v.ressenti||{};x[at]=[v.real.series,v.real.reps,v.real.charge??null,r.note||0,r.sens||'',v.rir||'',(v.next||{}).c||'']});
     const o={x};if(d.bilan&&(d.bilan.obj||d.bilan.ameliorer))o.b=[d.bilan.obj||'',String(d.bilan.ameliorer||'').slice(0,120)];

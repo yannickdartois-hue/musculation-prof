@@ -39,6 +39,8 @@ async function annuaire(){const A={};
   Object.values(DB.eleves||{}).forEach(E=>noms.push([E.classe,E.nom]));
   for(const [c,n] of noms){const k=await codeEleve(CFG.sel,c,n);if(!A[k])A[k]={c,n}}
   return A}
+/* 22/12/2026 : le coach (avis.par) arrive sous forme de code : on remet son nom ici, sur la tablette ; un coach pas encore dans les listes est retrouvé à une récupération suivante */
+function nommerCoachs(D,A){Object.values((D&&D.exos)||{}).forEach(x=>{const av=x&&x.avis;if(av&&/^E[0-9a-f]{12}$/.test(av.par||'')&&A[av.par])av.par=A[av.par].n})}
 async function recupererGrist(silencieux){
   if(DEMO)return toast('Mode démo : rien n\'est récupéré.');
   let L;try{L=await lireGrist()}catch(e){if(!silencieux)alert(e.message);return}
@@ -52,6 +54,7 @@ async function recupererGrist(silencieux){
     catch(e){journal('⚠ Grist : '+e.message,true)}
     vus.add(x.id)});
   Object.values(groupes).forEach(g=>journal('☁️ '+g.S+' · '+g.noms.join(' & ')+(g.c?' · '+g.c:'')+' (en ligne)'));
+  Object.values(DB.eleves||{}).forEach(E=>Object.values(E.seances||{}).forEach(D=>nommerCoachs(D,A)));
   if(inc)journal('⚠ Grist : '+inc+' séance(s) d\'élèves absents de vos listes : importez la liste de leur classe, puis récupérez à nouveau.',true);
   DB.grist=Object.assign(DB.grist||{},{vus:[...vus],der:Date.now()});sauver();
   if(!silencieux||n)toast(n?'☁️ '+n+' séance(s) récupérée(s)':'☁️ Rien de nouveau');
