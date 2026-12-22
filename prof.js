@@ -371,10 +371,16 @@ function indicAFL3(E){
     niv=Math.max(niv,av.obj&&av.obj.k&&av.obj.v!==''&&av.obj.v!=null?3:av.propres!=null?2:1);
     if(av.conseil){con++;const y=suivant(P,S,at);if(y&&y[1].aide){utN++;if(y[1].aide==='1')ut++}}
     if(av.obj&&av.obj.k&&av.obj.v!==''&&av.obj.v!=null){const y=suivant(P,S,at);if(y){tenN++;if(objTenuM(av.obj,y[1].real))ten++}}});
-  const parts=[poss>=2?Math.min(1,fi/poss):null,ratio(ut,utN),ratio(ten,tenN),ratio(eff,effN)].filter(v=>v!=null);
-  const score=fi?(parts.length?parts.reduce((a,b)=>a+b,0)/parts.length:null):0;
+  /* 22/12/2026 (règle validée par le prof) : l'effet d'un conseil (« à revoir » devenu « tenu », conseil jugé utile) ne compte que s'il fait monter le score ;
+     conseil (ou ancien objectif) sur moins d'un tiers des exercices observés : degré 2 au plus ; sinon degré 3 au plus.
+     Le degré 4 (qualité du conseil) n'est jamais proposé : c'est le professeur qui le donne, d'après ce qu'il a vu. */
+  const moy=l=>l.reduce((a,b)=>a+b,0)/l.length;
+  const parts=[poss>=2?Math.min(1,fi/poss):null,ratio(ten,tenN)].filter(v=>v!=null);
+  [ratio(ut,utN),ratio(eff,effN)].forEach(v=>{if(v!=null&&(!parts.length||v>moy(parts)))parts.push(v)});
+  const score=fi?(parts.length?moy(parts):null):0,d0=degreDe(score),aid=L.filter(({av})=>av.conseil||(av.obj&&av.obj.k&&av.obj.v!==''&&av.obj.v!=null)).length,
+    plaf=fi>0&&aid*3<fi&&d0>2?2:d0>3?3:0;
   const faits=[`${fi} observation(s) sur ${poss} exercice(s) du partenaire`,`${con} conseil(s) écrit(s)`,utN?`conseils jugés utiles ${ut}/${utN}`:'',tenN?`objectifs fixés tenus ${ten}/${tenN}`:'',effN?`« à revoir » devenu « tenu » la séance suivante ${eff}/${effN}`:'',niv?`niveau de coaching ${niv}/3`:''].filter(Boolean);
-  return {poss,fi,con,ut,utN,ten,tenN,niv,eff,effN,tenus,vus,toutTenu:vus>=5&&tenus===vus,score,deg:fi?degreDe(score):(poss?1:null),faits:poss?faits.join(' · '):'pas de partenaire observé de S4 à S8'};
+  return {poss,fi,con,ut,utN,ten,tenN,niv,eff,effN,tenus,vus,toutTenu:vus>=5&&tenus===vus,score,plaf,deg:fi?(plaf||d0):(poss?1:null),faits:poss?faits.concat(plaf===2?[`plafonné au degré 2 : un conseil sur ${aid} exercice(s), il en faut au moins un tiers des ${fi} observés`]:plaf===3?['degré 4 possible : à vous de le donner selon la qualité des conseils']:[]).join(' · '):'pas de partenaire observé de S4 à S8'};
 }
 const repDe=k=>{const N=DB.notes[k]||{},E=DB.eleves[k];return N.rep||(E&&E.afl&&E.afl.rep)||''};
 const maxRep=rep=>{const m=/^(\d)\/(\d)$/.exec(rep||'');return m?[+m[1],+m[2]]:null};
