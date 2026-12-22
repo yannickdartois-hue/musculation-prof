@@ -339,7 +339,7 @@ const exosReal=d=>Object.entries((d&&d.exos)||{}).filter(([,x])=>x&&x.real);
 function suivant(E,S,at){const mob=mobDe(E,S);for(let j=+S.slice(1)+1;j<=9;j++){const S2='S'+j,y=((E.seances[S2]||{}).exos||{})[at];if(y&&y.real&&mobDe(E,S2)===mob)return [S2,y]}return null}
 function verifReg(c,r,r2){if(!r2)return null;const n=v=>+v||0;
   switch(c){case 'chargeP':return n(r2.charge)>n(r.charge);case 'chargeM':return n(r2.charge)<n(r.charge);case 'serie':return n(r2.series)>n(r.series);case 'reps':return n(r2.reps)>n(r.reps);
-    case 'garde':return Math.abs(n(r2.charge)-n(r.charge))<=1&&n(r2.series)===n(r.series)&&n(r2.reps)===n(r.reps);default:return null}}
+    case 'garde':return Math.abs(n(r2.charge)-n(r.charge))<=1&&n(r2.series)===n(r.series)&&(!!(r.l||r2.l)||n(r2.reps)===n(r.reps));default:return null}}
 /* 18/12/2026 : bilan simplifié (objectif + « ce que je change ») ; l'ancien bilan (6 questions) reste lu */
 const bilanOk=b=>!!(b&&b.obj&&((b.cons&&b.vecu&&b.reg)||(b.ameliorer||'').trim().length>=3));
 const ratio=(a,b)=>b>=2?a/b:null;
@@ -392,8 +392,9 @@ function sautsRM(E){const L=[];Object.entries(E.rm||{}).forEach(([at,r])=>{const
 function progRM(E){const L=Object.values(E.rm||{}).map(histRM).filter(h=>h.length>1).map(h=>h[h.length-1].cm/h[0].cm-1);return L.length?{n:L.length,moy:Math.round(100*L.reduce((a,b)=>a+b,0)/L.length)}:null}
 function svgRM(h){if(h.length<2)return '';const W=220,H=60,P=8,v=h.map(x=>x.cm),mn=Math.min(...v)*.95,mx=Math.max(...v)*1.05||1,X=i=>P+i*(W-2*P)/(h.length-1),Y=c=>H-P-(c-mn)/(mx-mn||1)*(H-2*P);
   return `<svg viewBox="0 0 ${W} ${H}" class="mini" role="img" aria-label="évolution"><polyline fill="none" stroke="#4d7c0f" stroke-width="3" points="${h.map((x,i)=>X(i)+','+Y(x.cm)).join(' ')}"/>${h.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(x.cm)}" r="4" fill="#4d7c0f"/>`).join('')}</svg>`}
-const tonnage=r=>r&&r.charge&&r.series&&r.reps?(+r.series)*(+r.reps)*(+r.charge):null;
-const reelTxt=r=>r?`${r.series||'?'} × ${r.reps||'?'}${r.charge?' · '+fKg(r.charge):''}`:'—';
+/* 22/12/2026 : r.l = répétitions réellement faites série par série (seulement si l'élève n'a pas tout fait) ; r.reps = moyenne */
+const tonnage=r=>r&&r.charge&&r.series&&r.reps?(r.l?r.l.reduce((a,b)=>a+ +b,0):(+r.series)*(+r.reps))*(+r.charge):null;
+const reelTxt=r=>r?`${r.l?`${r.series} séries : ${r.l.join(' · ')}`:`${r.series||'?'} × ${r.reps||'?'}`}${r.charge?' · '+fKg(r.charge):''}`:'—';
 
 /* ---------- alertes (Pilotage + tableau de bord) ---------- */
 function alertes(c){
@@ -848,7 +849,7 @@ function grilleExos(E){const cols=SIDS.filter(S=>S!=='S1'&&(E.recu[S]||E.abs[S])
   const ats=[...new Set([...Object.keys(E.rm||{}),...cols.flatMap(S=>exosReal(E.seances[S]||{}).map(([at])=>at))])].map(at=>ATELIERS.find(a=>a.id===at)||{id:at,n:99}).sort((a,b)=>(a.n||99)-(b.n||99));
   if(!cols.length||!ats.length)return '<p class="muted small">Pas encore de données.</p>';
   const cell=(at,S)=>{if(E.abs[S])return '<td class="g-ab">abs.</td>';const x=(E.seances[S]&&E.seances[S].exos||{})[at];
-    if(x&&x.real){const n=x.ressenti&&x.ressenti.note;return `<td style="background:${n?coulRes(n):'#fff'}"><b>${fKg(x.real.charge).replace(' kg','')}</b><small>${x.real.series}×${x.real.reps}${n?' · '+n:''}</small></td>`}
+    if(x&&x.real){const n=x.ressenti&&x.ressenti.note;return `<td style="background:${n?coulRes(n):'#fff'}"><b>${fKg(x.real.charge).replace(' kg','')}</b><small>${x.real.l?x.real.l.join('-'):x.real.series+'×'+x.real.reps}${n?' · '+n:''}</small></td>`}
     const r=(E.rm||{})[at],h=r?histRM(r).filter(y=>y.S===S).pop():null;if(h)return `<td class="g-rm"><b>${fKg(h.cm).replace(' kg','')}</b><small>max</small></td>`;return '<td></td>'};
   return `<div class="tbw"><table class="grille"><tr><th>Exercice</th>${cols.map(S=>`<th>${S}</th>`).join('')}<th>Max</th></tr>
    ${ats.map(a=>`<tr><th class="l">${a.n&&a.n<99?a.n+' · ':''}${esc(a.nom||nomA(a.id))}</th>${cols.map(S=>cell(a.id,S)).join('')}<td class="g-max">${E.rm&&E.rm[a.id]?fKg(E.rm[a.id].cm):'<span class="kot">—</span>'}</td></tr>`).join('')}</table></div>
