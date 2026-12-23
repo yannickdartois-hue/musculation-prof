@@ -358,7 +358,9 @@ function indicAFL2(E){
   const parts=[ratio(sAn,sEx),ratio(jus,jusN),ratio(reg,regN),aBil?ratio(bil,bilN):null].filter(v=>v!=null);
   const score=ex>=3&&parts.length?parts.reduce((a,b)=>a+b,0)/parts.length:null;
   const faits=[`${sAn}/${sEx} séance${sEx>1?'s':''} avec des exercices analysés (réserve, sensation, suite)`,jusN?`analyse juste ${jus}/${jusN}`:'',regN?`régulations appliquées la séance suivante ${reg}/${regN}`:'',aBil?`bilans complets ${bil}/${bilN}`:''].filter(Boolean);
-  return {ex,an,sAn,sEx,jus,jusN,reg,regN,bil,bilN,score,deg:degreDe(score),faits:ex>=3?faits.join(' · '):'pas assez de saisies (moins de 3 exercices de S4 à S8)'};
+  /* 23/12/2026 (règle validée par le prof) : moins de 2 analyses justes sur 3 → degré 2 au plus. Les autres critères récompensent surtout le fait de remplir. */
+  const plaf=score!=null&&jusN>0&&jus*3<jusN*2&&degreDe(score)>2?2:0;
+  return {ex,an,sAn,sEx,jus,jusN,reg,regN,bil,bilN,score,plaf,deg:plaf||degreDe(score),faits:ex>=3?faits.concat(plaf?[`plafonné au degré 2 : ${jus} analyse(s) juste(s) sur ${jusN}, il en faut au moins les deux tiers`]:[]).join(' · '):'pas assez de saisies (moins de 3 exercices de S4 à S8)'};
 }
 function conseilsDe(E){const L=[];S_AFL.forEach(S=>partenaires(E,S).forEach(P=>exosReal(P.seances[S]).forEach(([at,x])=>{const av=x.avis;if(av&&norm(av.par)===norm(E.nom))L.push({S,at,P,x,av})})));return L}
 function indicAFL3(E){
