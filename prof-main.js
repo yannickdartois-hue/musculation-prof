@@ -12,7 +12,7 @@ const optL=(L,sel,vide)=>(vide?`<option value="">${vide}</option>`:'')+L.map(([v
 let M=null;   // saisie en cours : {k,S,abs,rm:[{at,ch,rp}],ex:[{at,se,rp,ch,no,sens,rir,c}],obj,am}
 
 /* prévu du mobile pour un atelier : séries, répétitions, charge (à partir de la charge max) */
-function prevuM(E,S,at){const mob=MOBILES[mobDe(E,S)]||MOBILES.tonif,c=mob.couples[0],r=E.rm[at];
+function prevuM(E,S,at){const mob=MOBILES[mobDe(E,S)]||MOBILES.tonif,c=mob.couples[mob===MOBILES.tonif?1:0],r=E.rm[at];   /* Tonification : 55 % × 17 depuis le 23/12/2026, comme l'appli élève */
   const ch=r&&r.cm&&typeof chargeReelle==='function'?chargeReelle(supE(E,at),r.cm*c[0]/100):null;
   return {se:Math.max(3,mob.series[0]),rp:c[1],ch:ch?ch.charge:''}}
 
