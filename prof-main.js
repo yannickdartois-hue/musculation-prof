@@ -41,13 +41,12 @@ function dessiner(){const f=document.getElementById('mainF');if(!f||!M)return;co
         <b class="mcm">${cm?'→ charge max '+fmtKg(cm):''}</b><button type="button" class="bt mx" data-mrx="${i}" aria-label="Retirer">✕</button></div>`}).join('')+
       `<p><button type="button" class="bt" data-mradd>＋ Un atelier</button></p>`;
     if(S_EX.includes(S))h+=`<h4>Exercices faits</h4>`+M.ex.map((x,i)=>{const a=ATELIERS.find(z=>z.id===x.at),sans=x.at&&!(E.rm[x.at]&&E.rm[x.at].cm);
-      return `<div class="mex"><div class="mrow"><select data-me="${i}" data-f="at">${optA(ATELIERS.map(z=>z.id),x.at)}</select><button type="button" class="bt mx" data-mex="${i}" aria-label="Retirer">✕</button></div>
+      return `<div class="mex"><div class="mrow"><select data-me="${i}" data-f="at">${optA(ATELIERS.filter(z=>z.menu||z.plio||z.id===x.at).map(z=>z.id),x.at)}</select><button type="button" class="bt mx" data-mex="${i}" aria-label="Retirer">✕</button></div>
         ${sans?'<p class="small alerte">Pas de charge max sur cet atelier.</p>':''}
         <div class="mrow"><label>Séries <input type="number" min="1" max="8" data-me="${i}" data-f="se" value="${esc(x.se)}" class="petitnb"></label>
          <label>Rép. <input type="number" min="1" max="40" data-me="${i}" data-f="rp" value="${esc(x.rp)}" class="petitnb"></label>
          <label>Charge <input type="text" inputmode="decimal" data-me="${i}" data-f="ch" value="${esc(x.ch)}" class="petitnb"> kg</label></div>
-        <div class="mrow"><label>Ressenti <select data-me="${i}" data-f="no">${optL([1,2,3,4,5,6,7,8,9,10].map(n=>[n,n]),x.no,'—')}</select></label>
-         <label>Sensation <select data-me="${i}" data-f="sens">${optL(SENSATIONS.map(z=>[z[0],z[1]]),x.sens,'—')}</select></label>
+        <div class="mrow"><label>Sensation <select data-me="${i}" data-f="sens">${optL(SENSATIONS.map(z=>[z[0],z[1]]),x.sens,'—')}</select></label>
          <label>Réserve <select data-me="${i}" data-f="rir">${optL(RIR_Q,x.rir,'—')}</select></label></div>
         <div class="mrow msuite"><span>La prochaine fois :</span>${SUITE_M.map(([c,t])=>`<button type="button" class="bt ${x.c===c?'act':''}" data-mes="${i}" data-c="${c}">${t}</button>`).join('')}</div>
         ${a?'':''}</div>`}).join('')+`<p><button type="button" class="bt" data-meadd>＋ Un exercice</button></p>

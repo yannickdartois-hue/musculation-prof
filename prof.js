@@ -357,7 +357,7 @@ function indicAFL2(E){
       const y=suivant(E,S,at),v=y?verifReg(nx.c,x.real,y[1].real):null;if(v!=null){regN++;if(v)reg++}})});
   const parts=[ratio(sAn,sEx),ratio(jus,jusN),ratio(reg,regN),aBil?ratio(bil,bilN):null].filter(v=>v!=null);
   const score=ex>=3&&parts.length?parts.reduce((a,b)=>a+b,0)/parts.length:null;
-  const faits=[`${sAn}/${sEx} séance${sEx>1?'s':''} avec des exercices analysés (ressenti, réserve, suite)`,jusN?`analyse juste ${jus}/${jusN}`:'',regN?`régulations appliquées la séance suivante ${reg}/${regN}`:'',aBil?`bilans complets ${bil}/${bilN}`:''].filter(Boolean);
+  const faits=[`${sAn}/${sEx} séance${sEx>1?'s':''} avec des exercices analysés (réserve, sensation, suite)`,jusN?`analyse juste ${jus}/${jusN}`:'',regN?`régulations appliquées la séance suivante ${reg}/${regN}`:'',aBil?`bilans complets ${bil}/${bilN}`:''].filter(Boolean);
   return {ex,an,sAn,sEx,jus,jusN,reg,regN,bil,bilN,score,deg:degreDe(score),faits:ex>=3?faits.join(' · '):'pas assez de saisies (moins de 3 exercices de S4 à S8)'};
 }
 function conseilsDe(E){const L=[];S_AFL.forEach(S=>partenaires(E,S).forEach(P=>exosReal(P.seances[S]).forEach(([at,x])=>{const av=x.avis;if(av&&norm(av.par)===norm(E.nom))L.push({S,at,P,x,av})})));return L}
@@ -379,7 +379,7 @@ function indicAFL3(E){
   [ratio(ut,utN),ratio(eff,effN)].forEach(v=>{if(v!=null&&(!parts.length||v>moy(parts)))parts.push(v)});
   const score=fi?(parts.length?moy(parts):null):0,d0=degreDe(score),aid=L.filter(({av})=>av.conseil||(av.obj&&av.obj.k&&av.obj.v!==''&&av.obj.v!=null)).length,
     plaf=fi>0&&aid*3<fi&&d0>2?2:d0>3?3:0;
-  const faits=[`${fi} observation(s) sur ${poss} exercice(s) du partenaire`,`${con} conseil(s) écrit(s)`,utN?`conseils jugés utiles ${ut}/${utN}`:'',tenN?`objectifs fixés tenus ${ten}/${tenN}`:'',effN?`« à revoir » devenu « tenu » la séance suivante ${eff}/${effN}`:'',niv?`niveau de coaching ${niv}/3`:''].filter(Boolean);
+  const faits=[`${fi} observation(s) sur ${poss} exercice(s) du partenaire`,`${con} conseil(s) écrit(s)`,utN?`conseils jugés utiles ${ut}/${utN}`:'',tenN?`objectifs fixés tenus ${ten}/${tenN}`:'',effN?`« à revoir » devenu « tenu » la séance suivante ${eff}/${effN}`:'',niv>1?`niveau de coaching ${niv}/3`:''].filter(Boolean);
   return {poss,fi,con,ut,utN,ten,tenN,niv,eff,effN,tenus,vus,toutTenu:vus>=5&&tenus===vus,score,plaf,deg:fi?(plaf||d0):(poss?1:null),faits:poss?faits.concat(plaf===2?[`plafonné au degré 2 : un conseil sur ${aid} exercice(s), il en faut au moins un tiers des ${fi} observés`]:plaf===3?['degré 4 possible : à vous de le donner selon la qualité des conseils']:[]).join(' · '):'pas de partenaire observé de S4 à S8'};
 }
 const repDe=k=>{const N=DB.notes[k]||{},E=DB.eleves[k];return N.rep||(E&&E.afl&&E.afl.rep)||''};
@@ -700,7 +700,7 @@ function vSeance(){
   const nR=K.filter(k=>DB.eleves[k]&&DB.eleves[k].recu[S]&&!DB.eleves[k].abs[S]).length,nA=K.filter(k=>DB.eleves[k]&&DB.eleves[k].abs[S]).length;
   return `<h2>Séances</h2>${choixClasse()}<div class="puces">${SIDS.map(x=>`<button type="button" class="${x===S?'ici':''}" data-seance="${x}">${x}</button>`).join('')}</div><div class="rangee"><a class="bt act" href="fiche-echauffement-musculation.pdf" target="_blank" rel="noopener">📄 Fiche échauffement (PDF)</a></div>${S==='S1'?PLAN_S1:''}
    <section class="carte"><h3>${S} · ${esc(s.titre)}</h3><p class="small muted">${esc(s.obj||'')}</p><p class="small"><b>${nR}</b> présent(s) reçu(s) · <b>${nA}</b> absent(s) · <b>${K.length-nR-nA}</b> sans QR · date : ${esc([...new Set(K.map(k=>DB.eleves[k]&&(DB.eleves[k].recu[S]||{}).date).filter(Boolean))].join(', ')||'—')}</p>
-   <div class="tbw"><table class="tb"><tr><th>Élève</th><th>Binôme du jour</th><th>Exercices (réalisé · ressenti · réserve)</th><th>Bilan</th><th></th></tr>${lignes}</table></div></section>`;
+   <div class="tbw"><table class="tb"><tr><th>Élève</th><th>Binôme du jour</th><th>Exercices (réalisé · réserve)</th><th>Bilan</th><th></th></tr>${lignes}</table></div></section>`;
 }
 /* S1 : plan de mise en place du circuit (PDF gardé hors ligne) : 4 colonnes × 4 ateliers, 15-16 au poids du corps si plus de 14 binômes */
 const PLAN_S1=`<section class="carte"><h3>📄 Mise en place du circuit</h3><p class="small">Plan du dojo en <b>4 colonnes de 4 ateliers</b> : photo, muscles et matériel de chaque atelier, puis la liste du matériel à sortir. Ateliers <b>15 et 16</b> au poids du corps (squat, gainage) : seulement s’il y a plus de 14 binômes.</p>
@@ -712,7 +712,7 @@ function vEleves(){
   const derS=[...SIDS].reverse().find(S=>K.some(k=>DB.eleves[k]&&(DB.eleves[k].recu[S]||DB.eleves[k].abs[S])));
   const etat=k=>{const E=DB.eleves[k];if(!E)return ['non','rien reçu'];if(derS&&E.abs[derS])return ['ab','absent(e) en '+derS];if(derS&&E.recu[derS])return ['ok',derS+' reçue'];return ['non',derS?derS+' pas reçue':'rien reçu']};
   return `<h2>Élèves</h2>${choixClasse()}<p class="small muted">Touchez un élève pour ouvrir sa fiche. Pastille : <span class="epst e-ok"></span> dernière séance reçue · <span class="epst e-ab"></span> absent(e) · <span class="epst e-non"></span> pas reçue.</p>
-   <div class="elv">${K.map(k=>{const [c,l]=etat(k);return `<button type="button" data-fiche="${esc(k)}"${DB.eleves[k]?'':' disabled'}><span class="epst e-${c}"></span><b>${esc(nomDeK(k))}</b><small>${esc(l)}${DB.eleves[k]&&rmManquants(DB.eleves[k]).length?`<br><span style="color:#b42318;font-weight:700">⚠ ${rmManquants(DB.eleves[k]).length} charge${rmManquants(DB.eleves[k]).length>1?'s':''} max manquante${rmManquants(DB.eleves[k]).length>1?'s':''}</span>`:''}</small></button>`}).join('')}</div>
+   <div class="elv">${K.map(k=>{const [c,l]=etat(k);return `<button type="button" data-fiche="${esc(k)}"${DB.eleves[k]?'':' disabled'}><span class="epst e-${c}"></span><b>${esc(nomDeK(k))}</b><small>${esc(l)}${DB.eleves[k]&&rmManquants(DB.eleves[k]).length>AT_RM().length-OBJ_TESTS[0]?`<br><span style="color:#b42318;font-weight:700">⚠ ${rmManquants(DB.eleves[k]).length} charge${rmManquants(DB.eleves[k]).length>1?'s':''} max manquante${rmManquants(DB.eleves[k]).length>1?'s':''}</span>`:''}</small></button>`}).join('')}</div>
    <details><summary><b>Tableau récapitulatif</b> <span class="small muted">· partenaires, mobile, charges, degrés AFL</span></summary><div class="tbw"><table class="tb"><tr><th>Élève</th><th>Partenaires successifs</th><th>Séances</th><th>Abs.</th><th>Mobile</th><th>Charges réf.</th><th>AFL2</th><th>AFL3</th></tr>
    ${K.map(k=>{const E=DB.eleves[k],nom=nomDeK(k);if(!E)return `<tr class="pasrecu"><td>${esc(nom)}</td><td colspan="7" class="muted">aucune séance reçue</td></tr>`;
      const pa=[...new Set(SIDS.flatMap(S=>((E.recu[S]||{}).bin||[]).filter(n=>norm(n)!==norm(E.nom))))],a2=indicAFL2(E),a3=indicAFL3(E),pr=progRM(E);
@@ -730,7 +730,7 @@ const fRat=(a,b)=>b?a+' / '+b:'–';
 const AT_RM=()=>ATELIERS.filter(a=>a.type==='charge'&&a.menu&&a.n).sort((x,y)=>x.n-y.n);
 const rmManquants=E=>AT_RM().filter(a=>!(E.rm&&E.rm[a.id]&&E.rm[a.id].cm));
 function manquantsRM(E){const M=rmManquants(E),N=AT_RM().length;
-  return M.length?`<div class="rm-manq"><b>⚠️ Pas encore de charge max : ${M.length} atelier${M.length>1?'s':''} sur ${N}</b><div>${M.map(a=>`<span class="tg ko">${a.n} · ${esc(a.nom)}</span>`).join('')}</div></div>`
+  return M.length&&N-M.length>=OBJ_TESTS[0]?`<p class="small muted">${N-M.length} charges max mesurées (objectif : ${OBJ_TESTS.join(' à ')}). Pas testés : ${M.map(a=>esc(a.nom)).join(', ')}.</p>`:M.length?`<div class="rm-manq"><b>⚠️ Pas encore de charge max : ${M.length} atelier${M.length>1?'s':''} sur ${N}</b><div>${M.map(a=>`<span class="tg ko">${a.n} · ${esc(a.nom)}</span>`).join('')}</div></div>`
    :`<p class="ok small">✓ Charge max mesurée sur les ${N} ateliers.</p>`}
 function barresRM(E){
   const L=Object.entries(E.rm||{}).map(([at,r])=>[at,histRM(r)]).filter(([,h])=>h.length).sort((a,b)=>b[1][b[1].length-1].cm-a[1][a[1].length-1].cm);
@@ -745,14 +745,14 @@ function ligneSeanceFiche(E,S){
   if(!r&&!ab)return `<tr class="manque"><th><span class="spill">${S}</span></th><td class="l">${esc(s.titre||'')}</td><td colspan="5" class="muted">pas reçu</td></tr>`;
   if(ab)return `<tr><th><span class="spill">${S}</span></th><td class="l">${esc(s.titre||'')}</td><td class="h0">absent(e)</td><td colspan="4"></td></tr>`;
   const ex=exosReal(d),bin=((r||{}).bin||[]).filter(n=>norm(n)!==norm(E.nom)).map(pre).join(', ')||'seul';
-  const notes=ex.map(([,x])=>x.ressenti&&+x.ressenti.note).filter(Boolean),res=notes.length?Math.round(10*notes.reduce((a,b)=>a+b,0)/notes.length)/10:null;
+  const cohs=ex.map(([,x])=>cohDe(mobDe(E,S),x)).filter(Boolean),okC=cohs.filter(c=>c.ok).length;
   const av=ex.map(([,x])=>x.avis).filter(Boolean),cle=av.filter(a=>a.cle==='1').length,cleN=av.filter(a=>a.cle==='1'||a.cle==='0').length;
   const b=d.bilan,bil=b?bilanOk(b)?'✓':'partiel':S_AFL.includes(S)?'✗':'–';
-  const rmS=(S==='S2'||S==='S3')?Object.entries(E.rm).filter(([,x])=>x.S===S).length:0;
+  const rmS=(S==='S2'||S==='S3')?Object.values(E.rm).filter(x=>histRM(x).some(h=>h.S===S)).length:0;   /* v3.14 : une charge relevée plus tard compte toujours dans sa séance de test */
   return `<tr class="clic" data-fs="${S}"><th><span class="spill">${S}</span></th><td class="l">${esc(s.titre||'')}<br><small class="muted">avec ${esc(bin)}</small></td>
    <td class="h3">✓<br><small class="nw">${esc(String((r||{}).date||'').replace(/^\d{4}-(\d\d)-(\d\d)$/,'$2/$1'))}</small></td>
    <td class="l small">${ex.length?`<span class="exl">${ex.map(([at])=>esc(nomA(at))).join(', ')}</span><span class="exc">${ex.length} exo${ex.length>1?'s':''}</span>`:rmS?rmS+' max':S==='S1'?Object.keys(d.circuit||{}).length+' ateliers':'–'}</td>
-   <td${res!=null?` style="background:${coulRes(Math.round(res))}"`:''}>${res!=null?String(res).replace('.',',')+'/10':'–'}</td>
+   <td class="${cohs.length&&+S.slice(1)>=7?heatR(okC/cohs.length):''}">${cohs.length?okC+' / '+cohs.length:'–'}</td>
    <td class="${cleN?heatR(cle/cleN):''}">${cleN?cle+' / '+cleN:av.length?av.length+' avis':'–'}</td>
    <td class="${bil==='✓'?'h3':bil==='partiel'?'h1':bil==='✗'?'h0':''}">${bil}</td></tr>`;
 }
@@ -760,10 +760,17 @@ function ligneSeanceFiche(E,S){
    tests de charge max série par série, retours du coach, bilans, conseils donnés. Lecture seule : rien n'est modifié. */
 const coulRes=n=>{const e=ECHELLE[Math.max(1,Math.min(10,+n||0))-1];return e?e[3]:'#eef1f4'};
 const libSens=k=>(SENSATIONS.find(x=>x[0]===k)||[])[1]||k||'';
-function cohMark(mob,x){const r=x.ressenti||{};if(!mob||!r.note||typeof coherence!=='function')return '';const c=coherence(mob,+r.note,r.sens);if(!c)return '';
+/* v3.10 (23/12/2026) : l'élève ne note plus son effort sur 10 à partir de la S4 : réserve + sensation (coherenceX). Les notes déjà reçues restent lues. */
+const cohDe=(mob,x)=>mob&&x&&typeof coherenceX==='function'?coherenceX(mob,x):null;
+const coulCoh=c=>!c?'#eef1f4':c.stop?'#fca5a5':c.ok?'#bbf7d0':c.sens>0?'#fef08a':c.sens<0?'#fed7aa':'#dbeafe';
+const libRirP=k=>(RIR_Q.find(q=>q[0]===k)||[])[1]||'';
+function cohMark(mob,x){const c=cohDe(mob,x);if(!c)return '';
   if(c.stop)return '<span class="coh stop" title="douleur articulaire">⛔ douleur</span>';
-  if(c.ok)return '<span class="coh ok" title="ressenti conforme au mobile">✓ conforme</span>';
-  return `<span class="coh ko" title="${esc(c.msg||'')}">${c.sens>0?'↑ trop facile':c.sens<0?'↓ trop dur':'≈ sensation'}</span>`}
+  if(c.ok)return '<span class="coh ok" title="réserve et sensation du mobile">✓ conforme</span>';
+  return `<span class="coh ko" title="${esc(c.msg||'')}">${c.sens>0?'↑ trop facile':c.sens<0?'↓ trop dur':'≈ autre sensation'}</span>`}
+/* pastille d'un exercice : réserve et sensation (ou note sur 10 pour les séances d'avant) */
+function chipEx(x,mob){const r=x.ressenti||{};if(!x.rir)return chipRes(r,mob,x);const c=cohDe(mob,x);
+  return `<span class="rch"><b class="rn" style="background:${coulCoh(c)};width:auto;padding:0 8px;white-space:nowrap">${x.rir==='0'?'0 en réserve':'encore '+esc(libRirP(x.rir))}</b>${r.sens?`<span class="rs">${esc(libSens(r.sens))}</span>`:''}</span>${cohMark(mob,x)}`}
 function chipRes(r,mob,x){r=r||{};if(!r.note&&!r.mot&&!r.sens)return '<span class="muted small">pas de ressenti</span>';
   return `<span class="rch"><b class="rn" style="background:${coulRes(r.note)}">${r.note||'?'}</b>${r.mot?`<i>« ${esc(r.mot)} »</i>`:''}${r.sens?`<span class="rs">${esc(libSens(r.sens))}</span>`:''}</span>${x?cohMark(mob,x):''}`}
 const tagC=(t,c)=>`<span class="tg ${c||''}">${t}</span>`;
@@ -778,10 +785,10 @@ function coachVisuel(av,x){if(!av)return '';const o=av.obj&&av.obj.k&&av.obj.v!=
    ${(av.signes||[]).map(s=>tagC('⚠ '+esc(s),'ko')).join('')}
    ${av.conseil?`<p class="cit">💬 « ${esc(av.conseil)} »${x&&x.aide?` <span class="${x.aide==='1'?'okt':'kot'}">${x.aide==='1'?'👍 jugé utile':'👎 jugé pas utile'}</span>`:''}</p>`:''}
    ${o?`<p class="small">🎯 Objectif fixé : ${esc(o.k==='reps'?o.v+' répétitions':o.k==='charge'?fKg(o.v):o.k+' '+o.v)}</p>`:''}</div>`}
-function exoVisuel(E,S,at,x,mob){const nx=x.next||{},q=(NEXT_Q.find(q=>q[0]===nx.c)||[])[1],rir=(RIR_Q.find(q=>q[0]===x.rir)||[])[1];
+function exoVisuel(E,S,at,x,mob){const nx=x.next||{},q=(NEXT_Q.find(q=>q[0]===nx.c)||[])[1];
   return `<div class="exv"><div class="exv-h"><b>${esc(nomA(at))}</b><span>${esc(reelTxt(x.real))}${x.real&&x.real.diff?' '+tagC('différent du prévu','mi'):''}${tonnage(x.real)?` <small class="muted">· ${Math.round(tonnage(x.real))} kg soulevés</small>`:''}</span></div>
-   <div class="exv-l"><span class="lab">Ressenti</span>${chipRes(x.ressenti,mob,x)}</div>
-   ${rir||q?`<div class="exv-l"><span class="lab">Réserve · suite</span>${rir?tagC('encore '+esc(rir)+' rép.',''):''}${q?tagC('➜ '+esc(q),''):''}${nx.pq?`<i class="small">« ${esc(nx.pq)} »</i>`:''}</div>`:''}
+   <div class="exv-l"><span class="lab">${x.rir?'Réserve':'Ressenti'}</span>${chipEx(x,mob)}</div>
+   ${q?`<div class="exv-l"><span class="lab">Suite</span>${q?tagC('➜ '+esc(q),''):''}${nx.pq?`<i class="small">« ${esc(nx.pq)} »</i>`:''}</div>`:''}
    ${coachVisuel(x.avis,x)}</div>`}
 /* tests de charge max : charges essayées série par série, ressentis de la 1re et de la dernière série */
 function testsVisuel(E){const T=Object.entries(E.tests||{}).filter(([,t])=>t&&((t.series||[]).length||Object.keys(t.ressentis||{}).length));
@@ -793,16 +800,16 @@ function testsVisuel(E){const T=Object.entries(E.tests||{}).filter(([,t])=>t&&((
     ${Object.entries(r).filter(([k])=>k!=='premiere'&&k!=='derniere').map(([k,v])=>v&&typeof v==='object'?`<div class="exv-l"><span class="lab">${esc(k)}</span>${chipRes(v)}</div>`:'').join('')}</div>`}).join('')}</section>`}
 /* tous les ressentis : une ligne par séance, une pastille par exercice (couleur de l'échelle 1 à 10) */
 function ressentisVisuel(E){
-  const L=SIDS.filter(S=>E.seances[S]&&exosReal(E.seances[S]).some(([,x])=>x.ressenti&&(x.ressenti.note||x.ressenti.mot)));
+  const L=SIDS.filter(S=>E.seances[S]&&exosReal(E.seances[S]).some(([,x])=>x.rir||(x.ressenti&&(x.ressenti.note||x.ressenti.mot||x.ressenti.sens))));
   const mots={};SIDS.forEach(S=>exosReal(E.seances[S]||{}).forEach(([,x])=>{const m=x.ressenti&&x.ressenti.mot;if(m)mots[m]=(mots[m]||0)+1}));
   Object.values(E.tests||{}).forEach(t=>Object.values((t&&t.ressentis)||{}).forEach(r=>{if(r&&r.mot)mots[r.mot]=(mots[r.mot]||0)+1}));
   const M=Object.entries(mots).sort((a,b)=>b[1]-a[1]);
   if(!L.length&&!M.length)return '';
-  return `<section class="carte"><h3>Ressentis <span class="small muted">· note sur 10, mot tapé, sensation, cohérence avec le mobile</span></h3>
-   ${L.map(S=>{const mob=mobDe(E,S),m=mob&&MOBILES[mob];return `<div class="rl"><div class="rl-s"><span class="spill">${S}</span>${m?`<small>${esc(m.nom)}<br>visé ${m.ressenti[0]} à ${m.ressenti[1]}</small>`:''}</div>
-    <div class="rl-x">${exosReal(E.seances[S]).map(([at,x])=>`<div class="rx"><span class="rx-n">${esc(nomA(at))}</span>${chipRes(x.ressenti,mob,x)}</div>`).join('')}</div></div>`}).join('')}
+  return `<section class="carte"><h3>Réserve et sensations <span class="small muted">· conformité avec le mobile</span></h3>
+   ${L.map(S=>{const mob=mobDe(E,S),m=mob&&MOBILES[mob];return `<div class="rl"><div class="rl-s"><span class="spill">${S}</span>${m?`<small>${esc(m.nom)}<br>visé ${esc(reserveVisee(mob))}</small>`:''}</div>
+    <div class="rl-x">${exosReal(E.seances[S]).map(([at,x])=>`<div class="rx"><span class="rx-n">${esc(nomA(at))}</span>${chipEx(x,mob)}</div>`).join('')}</div></div>`}).join('')}
    ${M.length?`<h4>Mots employés</h4><div class="mots">${M.map(([m,n])=>`<span style="font-size:${Math.min(26,15+n*3)}px">${esc(m)}${n>1?` <small>×${n}</small>`:''}</span>`).join('')}</div>`:''}
-   <p class="small muted">Couleur de la note = échelle de ressentis (1 bleu clair → 10 rouge). ✓ conforme au mobile · ↑ trop facile · ↓ trop dur · ⛔ douleur articulaire.</p></section>`}
+   <p class="small muted">✓ conforme au mobile (vert) · ↑ trop facile (jaune) · ↓ trop dur (orange) · ≈ charge juste mais autre sensation (bleu) · ⛔ douleur articulaire. Séances d'avant le 23/12/2026 : note sur 10.</p></section>`}
 function seanceVisuel(E,S,pa){const d=E.seances[S]||{},s=SEANCES.find(x=>x.id===S)||{},mob=mobDe(E,S),ex=exosReal(d),n=+S.slice(1);
   if(E.abs[S])return `<details id="det-${S}" class="sv"><summary><span class="spill">${S}</span> ${esc(s.titre||'')} · <b>absent(e)</b></summary></details>`;
   const ec=d.ech&&d.ech.wc?echBilan(d.ech.wc,n,ex.map(([at])=>at)):null;
@@ -821,7 +828,7 @@ function seanceCorps(E,S,pa){const d=E.seances[S]||{},s=SEANCES.find(x=>x.id===S
   const ec=d.ech&&d.ech.wc?echBilan(d.ech.wc,n,ex.map(([at])=>at)):null;
   const rmS=(S==='S2'||S==='S3')?Object.entries(E.rm).filter(([,r])=>r.S===S||histRM(r).some(h=>h.S===S)):[];
   const tS=(S==='S2'||S==='S3')?Object.entries(E.tests||{}).filter(([at])=>rmS.some(([a])=>a===at)):[];
-  return `${tete}<p class="small muted">avec <b>${esc((pa.find(p=>p[0]===S)||[])[1]||'')}</b> · ${esc((E.recu[S]||{}).date||'')}${mob?' · mobile <b>'+esc(MOBILES[mob].nom)+'</b> (ressenti visé '+MOBILES[mob].ressenti.join(' à ')+')':''}</p>
+  return `${tete}<p class="small muted">avec <b>${esc((pa.find(p=>p[0]===S)||[])[1]||'')}</b> · ${esc((E.recu[S]||{}).date||'')}${mob?' · mobile <b>'+esc(MOBILES[mob].nom)+'</b> (réserve visée : '+esc(reserveVisee(mob))+')':''}</p>
    <div class="sv-c">${d.forme?tagC('Forme du jour : '+(['','😫 très fatigué','😕 fatigué','😐 normal','🙂 en forme','😀 très en forme'][d.forme]||d.forme),d.forme<=2?'ko':d.forme>=4?'ok':''):''}${ec?tagC('Échauffement '+ec[0]+' / '+ec[1],ec[0]>=ec[1]?'ok':ec[0]>=ec[1]/2?'mi':'ko'):''}${S==='S1'&&d.circuit?tagC(Object.keys(d.circuit).length+' ateliers du circuit faits',''):''}</div>
    ${rmS.length?`<div class="exv-l"><span class="lab">Charges max trouvées</span>${rmS.map(([at,r])=>{const h=histRM(r).filter(x=>x.S===S).pop()||r;return tagC(esc(nomA(at))+' '+fKg(h.cm),'')}).join('')}</div>`:''}
    ${tS.map(([at,t])=>{const r=t.ressentis||{};return (t.series||[]).length?`<div class="exv"><div class="exv-h"><b>Test · ${esc(nomA(at))}</b></div><div class="exv-l"><span class="lab">Séries</span><span class="serie">${t.series.map(s=>`<span class="sr ${s.valides>=10?'ok':''}">${fKg(s.charge)} × ${s.valides}</span>`).join('<span class="fl">→</span>')}</span></div>${r.premiere?`<div class="exv-l"><span class="lab">1re série</span>${chipRes(r.premiere)}</div>`:''}${r.derniere?`<div class="exv-l"><span class="lab">Dernière série</span>${chipRes(r.derniere)}</div>`:''}</div>`:''}).join('')}
@@ -829,12 +836,12 @@ function seanceCorps(E,S,pa){const d=E.seances[S]||{},s=SEANCES.find(x=>x.id===S
    ${bilanVisuel(d.bilan)}${d.analyse?`<p class="cit">📝 Analyse : « ${esc(d.analyse)} »</p>`:''}`}
 /* bandeau « À vérifier » : seulement ce qui demande une action */
 function aVerifier(E,k){const A=[],ex=S=>exosReal(E.seances[S]||{});
-  const M=rmManquants(E);if(M.length)A.push(['ko',`Charge max manquante (${M.length}) : ${M.map(a=>a.n+' '+a.nom).join(', ')}`,'charges']);
+  const M=rmManquants(E),nM=AT_RM().length-M.length;if(M.length&&nM<OBJ_TESTS[0])A.push(['ko',`Charge max manquante (${M.length}) : ${M.map(a=>a.n+' '+a.nom).join(', ')}`,'charges']);
   sautsRM(E).forEach(s=>A.push(['mi',`${nomA(s.at)} : +${Math.round(s.p*100)} % en ${s.a.S||s.a.date||''} (erreur de saisie ou surestimation ?)`,'charges']));
   SIDS.forEach(S=>ex(S).forEach(([at,x])=>{if(x.ressenti&&x.ressenti.sens==='douleur')A.push(['ko',`⛔ Douleur articulaire signalée en ${S} · ${nomA(at)}`,'S:'+S])}));
-  {let prev=null;const H=new Set();S_AFL.forEach(S=>{const mob=mobDe(E,S),L=ex(S).map(([,x])=>x.ressenti&&x.ressenti.note&&mob&&typeof coherence==='function'?coherence(mob,+x.ressenti.note,x.ressenti.sens):null).filter(Boolean);
-    const hors=L.length&&L.filter(c=>!c.ok).length>=L.length/2;if(hors&&prev){H.add(prev);H.add(S)}prev=hors?S:null});
-    if(H.size)A.push(['mi',`Ressentis hors de la plage du mobile plusieurs séances de suite (${[...H].join(', ')}) : charges mal ajustées ?`,'S:'+[...H][0]])}
+  {let prev=null;const H=new Set();/* S4 à S6 : la charge est imposée par l'appli, ce n'est pas l'élève qui l'ajuste */S_AFL.filter(S=>+S.slice(1)>=7).forEach(S=>{const mob=mobDe(E,S),L=ex(S).map(([,x])=>cohDe(mob,x)).filter(Boolean);
+    const hors=L.length&&L.filter(c=>c.sens).length>=L.length/2;if(hors&&prev){H.add(prev);H.add(S)}prev=hors?S:null});
+    if(H.size)A.push(['mi',`Réserve hors du mobile plusieurs séances de suite (${[...H].join(', ')}) : charges mal ajustées ?`,'S:'+[...H][0]])}
   const sb=S_AFL.filter(S=>E.recu[S]&&!E.abs[S]&&ex(S).length&&!(E.seances[S]||{}).bilan);if(sb.length)A.push(['mi',`Bilan non fait : ${sb.join(', ')}`,'S:'+sb[0]]);
   {const R=SIDS.flatMap(S=>ex(S).filter(([,x])=>x.aide==='0').map(()=>S));if(R.length)A.push(['mi',`${R.length} conseil${R.length>1?'s':''} de son coach jugé${R.length>1?'s':''} pas utile${R.length>1?'s':''} (${[...new Set(R)].join(', ')})`,'coach'])}
   {const D=conseilsDe(E).filter(c=>c.x.aide==='0');if(D.length)A.push(['mi',`${D.length} de ses conseils au partenaire jugé${D.length>1?'s':''} pas utile${D.length>1?'s':''} (${[...new Set(D.map(c=>c.S))].join(', ')})`,'coach'])}
@@ -844,16 +851,16 @@ function aVerifier(E,k){const A=[],ex=S=>exosReal(E.seances[S]||{});
   const nAbs=Object.keys(E.abs).length;if(nAbs>=2)A.push(['ko',`${nAbs} absences (${Object.keys(E.abs).join(', ')})`,'syn']);
   Object.entries(E.conflit||{}).forEach(([S,c])=>A.push(['mi',`${S} reçue depuis deux binômes différents : la plus récente est gardée`,'S:'+S]));
   return A.sort((a,b)=>(a[0]==='ko'?0:1)-(b[0]==='ko'?0:1))}
-/* grille exercices × séances : charge réalisée, couleur = ressenti (échelle 1 à 10) */
+/* grille exercices × séances : charge réalisée, couleur = conformité au mobile */
 function grilleExos(E){const cols=SIDS.filter(S=>S!=='S1'&&(E.recu[S]||E.abs[S]));
   const ats=[...new Set([...Object.keys(E.rm||{}),...cols.flatMap(S=>exosReal(E.seances[S]||{}).map(([at])=>at))])].map(at=>ATELIERS.find(a=>a.id===at)||{id:at,n:99}).sort((a,b)=>(a.n||99)-(b.n||99));
   if(!cols.length||!ats.length)return '<p class="muted small">Pas encore de données.</p>';
   const cell=(at,S)=>{if(E.abs[S])return '<td class="g-ab">abs.</td>';const x=(E.seances[S]&&E.seances[S].exos||{})[at];
-    if(x&&x.real){const n=x.ressenti&&x.ressenti.note;return `<td style="background:${n?coulRes(n):'#fff'}"><b>${fKg(x.real.charge).replace(' kg','')}</b><small>${x.real.l?x.real.l.join('-'):x.real.series+'×'+x.real.reps}${n?' · '+n:''}</small></td>`}
+    if(x&&x.real){const c=cohDe(mobDe(E,S),x),n=x.rir?'rés. '+libRirP(x.rir).replace(' ou ','-').replace(' et +','+'):x.ressenti&&x.ressenti.note?x.ressenti.note+'/10':'';return `<td style="background:${c?coulCoh(c):'#fff'}"><b>${fKg(x.real.charge).replace(' kg','')}</b><small>${x.real.l?x.real.l.join('-'):x.real.series+'×'+x.real.reps}${n?' · '+n:''}</small></td>`}
     const r=(E.rm||{})[at],h=r?histRM(r).filter(y=>y.S===S).pop():null;if(h)return `<td class="g-rm"><b>${fKg(h.cm).replace(' kg','')}</b><small>max</small></td>`;return '<td></td>'};
   return `<div class="tbw"><table class="grille"><tr><th>Exercice</th>${cols.map(S=>`<th>${S}</th>`).join('')}<th>Max</th></tr>
    ${ats.map(a=>`<tr><th class="l">${a.n&&a.n<99?a.n+' · ':''}${esc(a.nom||nomA(a.id))}</th>${cols.map(S=>cell(a.id,S)).join('')}<td class="g-max">${E.rm&&E.rm[a.id]?fKg(E.rm[a.id].cm):'<span class="kot">—</span>'}</td></tr>`).join('')}</table></div>
-   <p class="small muted">Chiffre en gras : charge en kg · en dessous : séries × répétitions · note de ressenti. Fond = couleur de l'échelle de ressentis. « max » : charge max trouvée au test. Colonne Max : charge de référence actuelle (— = pas encore mesurée).</p>`}
+   <p class="small muted">Chiffre en gras : charge en kg · en dessous : séries × répétitions · réserve. Fond : vert conforme, jaune trop facile, orange trop dur, bleu autre sensation, rouge douleur. « max » : charge max trouvée au test. Colonne Max : charge de référence actuelle (— = pas encore mesurée).</p>`}
 function legendeEchelle(){return `<div class="leg">${ECHELLE.map(([n,t,,c])=>`<span style="background:${c}" title="${esc(t)}">${n}</span>`).join('')}<small>1 aucun effort → 10 supra-maximal</small></div>`}
 /* 17/12/2026 (4) : repères « moyenne de la classe » pour situer un élève sans ouvrir les autres fiches */
 function moyClasse(c){const L=elevesClasse(c).map(k=>DB.eleves[k]).filter(Boolean);if(L.length<2)return null;const m=a=>{a=a.filter(v=>v!=null&&!isNaN(v));return a.length?a.reduce((x,y)=>x+y,0)/a.length:null};
@@ -882,7 +889,7 @@ function vFiche(){
   return `<div class="rangee noprint fnav"><button type="button" class="bt" data-vue="eleves">← Élèves</button>${prec?`<button type="button" class="bt" data-fiche="${esc(prec)}">‹ ${esc(pre(nomDeK(prec)))}</button>`:''}${suiv?`<button type="button" class="bt" data-fiche="${esc(suiv)}">${esc(pre(nomDeK(suiv)))} ›</button>`:''}<button type="button" class="bt" onclick="print()">🖨 Imprimer (A4)</button></div>
    <div class="fiche-o t-${T}">
    <section class="carte fiche"><div class="fhead"><h2>${esc(E.nom)}</h2><span>${esc(E.classe)}${pj.mob?' · mobile '+esc(MOBILES[pj.mob].nom):''}${pa.length?' · binôme '+esc(pa[pa.length-1][1]):''} · ${nRecu}/${SIDS.length} séances${tot.tot!=null?' · '+String(tot.tot).replace('.',',')+'/20':''}</span></div>
-    <div class="ftabs noprint">${tab('syn','📋 Synthèse',A.length||'')}${tab('seances','📅 Séances')}${tab('charges','🏋️ Charges',nM||'')}${tab('coach','🤝 Coaching')}${tab('note','📝 Note')}</div></section>
+    <div class="ftabs noprint">${tab('syn','📋 Synthèse',A.length||'')}${tab('seances','📅 Séances')}${tab('charges','🏋️ Charges',NR-nM<OBJ_TESTS[0]?nM:'')}${tab('coach','🤝 Coaching')}${tab('note','📝 Note')}</div></section>
 
    <div class="fpane p-syn">
     <section class="carte averif ${A.length?'':'rien'}"><h3>${A.length?'⚠️ À vérifier ('+A.length+')':'✓ Rien à signaler'}</h3>
@@ -893,7 +900,7 @@ function vFiche(){
      ${bloc('🤝 Coacher · AFL3',[it('Degré proposé',a3.deg?a3.deg+' / 4':'–',heatDeg(a3.deg),cl(MC.a3!=null?fM1(MC.a3):null)),it('Observations du partenaire',fRat(a3.fi,a3.poss),a3.poss?heatR(a3.fi/a3.poss):''),it('Conseils écrits',a3.con||'0'),a3.effN?it('« À revoir » corrigé ensuite',fRat(a3.eff,a3.effN),heatR(a3.eff/a3.effN)):a3.utN?it('Conseils jugés utiles',fRat(a3.ut,a3.utN),heatR(a3.ut/a3.utN)):''])}
      ${bloc('🎒 Présence · note',[it('Séances reçues',nRecu+' / '+SIDS.length,heatR(nRecu/Math.max(1,SIDS.indexOf(derS)+1)),cl(MC.rec!=null?fM1(MC.rec):null)),it('Absences',nAbs||'0',nAbs>=2?'h0':nAbs?'h1':'h3',cl(MC.abs!=null?fM1(MC.abs):null)),it('Note',tot.tot==null?'–':String(tot.tot).replace('.',',')+' / 20')])}
     </div></section>
-    <section class="carte"><h3>Ses séances en un coup d'œil</h3><div class="tbw"><table class="tb fseances"><tr><th>Séance</th><th></th><th>Reçue</th><th><span class="exl">Exercices</span><span class="exc">Exos</span></th><th><span class="exl">Ressenti</span><span class="exc">Res.</span></th><th>Coach</th><th>Bilan</th></tr>${SIDS.map(S=>ligneSeanceFiche(E,S).replace('data-fs=','data-fs2=')).join('')}</table></div>
+    <section class="carte"><h3>Ses séances en un coup d'œil</h3><div class="tbw"><table class="tb fseances"><tr><th>Séance</th><th></th><th>Reçue</th><th><span class="exl">Exercices</span><span class="exc">Exos</span></th><th><span class="exl">Conformes au mobile</span><span class="exc">Conf.</span></th><th>Coach</th><th>Bilan</th></tr>${SIDS.map(S=>ligneSeanceFiche(E,S).replace('data-fs=','data-fs2=')).join('')}</table></div>
      <p class="small muted noprint">Touchez une ligne pour ouvrir la séance. Vert : réussi · orange : à moitié · rouge : manqué ou absent.</p></section>
     <section class="carte"><h3>Projet et analyse</h3>${pj.mob?`<p><b>${esc(MOBILES[pj.mob].nom)}</b> (${esc(MOBILES[pj.mob].theme)})${E.choix&&E.choix.pourquoi?` · pourquoi : « ${esc(E.choix.pourquoi)} »`:''}</p>`:'<p class="muted small">Pas encore de projet (S7).</p>'}
      <p class="small"><b>AFL2</b> ${degTxt(a2.deg)} ${esc(a2.faits)}</p><p class="small"><b>AFL3</b> ${degTxt(a3.deg)} ${esc(a3.faits)}</p>
@@ -905,13 +912,13 @@ function vFiche(){
     <section class="carte"><div class="sp-l">${SIDS.map(puce).join('')}</div>
      ${SIDS.map(S=>`<div class="sv1 ${S===SS?'ici':''}" data-sv="${S}">${seanceCorps(E,S,pa)}
        <div class="rangee sv-nav">${SIDS.indexOf(S)>0?`<button type="button" class="bt" data-fs2="${SIDS[SIDS.indexOf(S)-1]}">‹ ${SIDS[SIDS.indexOf(S)-1]}</button>`:'<span></span>'}${SIDS.indexOf(S)<SIDS.length-1?`<button type="button" class="bt" data-fs2="${SIDS[SIDS.indexOf(S)+1]}">${SIDS[SIDS.indexOf(S)+1]} ›</button>`:''}</div></div>`).join('')}
-     ${legendeEchelle()}<p class="small muted">✓ conforme au mobile · ↑ trop facile · ↓ trop dur · ⛔ douleur. Pastilles : vert reçue · rouge absent(e) · gris pas reçue.</p></section>
+     <p class="small muted">✓ conforme au mobile · ↑ trop facile · ↓ trop dur · ⛔ douleur. Pastilles : vert reçue · rouge absent(e) · gris pas reçue.</p></section>
    </div>
 
    <div class="fpane p-charges">
     <section class="carte"><h3>Charges max</h3>${manquantsRM(E)}${barresRM(E)}
      ${rm.length?`<p class="noprint"><button type="button" class="bt act" data-act="qrrm">📲 QR de ses charges max</button> <span class="small muted">si l'élève a changé de téléphone ou de groupe</span></p>`:''}</section>
-    <section class="carte grille-c"><h3>Exercices × séances</h3>${grilleExos(E)}${legendeEchelle()}</section>
+    <section class="carte grille-c"><h3>Exercices × séances</h3>${grilleExos(E)}</section>
     ${testsVisuel(E)}
     ${rm.length?`<section class="carte"><details><summary><b>Historique détaillé</b> (séance · charge · origine)</summary><div class="tbw"><table class="tb small"><tr><th>Exercice</th><th>Évolution</th><th></th></tr>${rm.map(([at,r])=>{const h=histRM(r);return `<tr><td>${esc(nomA(at))}${r.dix?`<br><span class="muted">10 RM ${r.min?'≥ ':''}${fKg(r.dix)}</span>`:''}</td><td>${h.map(x=>`${esc(x.S||x.date||'')} ${fKg(x.cm)} <span class="muted">(${esc(MODE_TXT[x.mode]||x.mode||'')})</span>`).join(' → ')}${h.length>1?` · <b>${h[h.length-1].cm>=h[0].cm?'+':''}${Math.round(100*(h[h.length-1].cm/h[0].cm-1))} %</b>`:''}</td><td>${svgRM(h)}</td></tr>`}).join('')}</table></div></details></section>`:''}
     <section class="carte"><h3>Projet d'entraînement</h3>${pj.mob?`<div class="tbw"><table class="tb small"><tr><th>Exercice</th><th>Séries × rép.</th><th>%</th><th>Charge prévue</th></tr>${(pj.exos||[]).map(x=>{const r=E.rm[x.at],a=ATELIERS.find(z=>z.id===x.at),ch=r&&x.pct&&a?chargeReelle(supE(E,a.id),r.cm*x.pct/100):null;return `<tr><td>${esc(nomA(x.at))}</td><td>${x.series} × ${x.reps}</td><td>${x.pct||'—'}</td><td>${ch?fKg(ch.charge):'—'}</td></tr>`}).join('')}</table></div>
@@ -983,7 +990,7 @@ function ficheEpreuve(k){
     <label class="small">Points <input type="number" step="0.5" min="0" max="${max}" class="petitnb" data-note="${esc(k)}" data-f="${f}" value="${N[f]??''}"></label></div>`};
   fen(`<h3>🏁 Épreuve S9 · ${esc(E.nom)}</h3><p class="small">Mobile <b>${pj.mob?esc(MOBILES[pj.mob].nom):'—'}</b> · répartition AFL2/AFL3 <b>${esc(N.rep||'non choisie')}</b>${N.rep?' (figée)':''}</p>
    <div class="tbw"><table class="tb small"><tr><th>Exercice tiré</th><th>Projet</th><th>Charge prévue</th><th>Réalisé S9</th></tr>${tir.length?tir.map(at=>{const x=(pj.exos||[]).find(z=>z.at===at)||{},r=E.rm[at],a=ATELIERS.find(z=>z.id===at),ch=r&&x.pct&&a?chargeReelle(supE(E,a.id),r.cm*x.pct/100):null,y=(d9.exos||{})[at];
-     return `<tr><td><b>${esc(nomA(at))}</b></td><td>${x.series?x.series+' × '+x.reps+' à '+x.pct+' %':'—'}</td><td>${ch?fKg(ch.charge):'—'}</td><td>${y&&y.real?esc(reelTxt(y.real))+(y.ressenti&&y.ressenti.note?' · '+y.ressenti.note+'/10':''):'—'}</td></tr>`}).join(''):'<tr><td colspan="4" class="muted">Pas de tirage : bouton « Tirage au sort S9 » dans l\'onglet Note.</td></tr>'}</table></div>
+     return `<tr><td><b>${esc(nomA(at))}</b></td><td>${x.series?x.series+' × '+x.reps+' à '+x.pct+' %':'—'}</td><td>${ch?fKg(ch.charge):'—'}</td><td>${y&&y.real?esc(reelTxt(y.real))+(y.rir?' · réserve '+esc(libRirP(y.rir)):y.ressenti&&y.ressenti.note?' · '+y.ressenti.note+'/10':''):'—'}</td></tr>`}).join(''):'<tr><td colspan="4" class="muted">Pas de tirage : bouton « Tirage au sort S9 » dans l\'onglet Note.</td></tr>'}</table></div>
    <div class="afl1">${bloc('prod',0,DB.cfg.prod)}${bloc('anal',1,DB.cfg.anal)}</div>
    <p class="small" id="totEp">${noteTxt(k)}</p><button type="button" class="bt act" data-fermer data-rendre>✓ Fermer</button>`,true);
 }
@@ -992,10 +999,10 @@ function brouillonAppr(k){const E=DB.eleves[k];if(!E)return '';const a2=indicAFL
   if(pj.mob)f.push(`projet ${MOBILES[pj.mob].nom.toLowerCase()} construit`);if(pr&&pr.moy>0)f.push(`charges max en progrès (+${pr.moy} % en moyenne)`);
   if(a2.regN&&a2.reg/a2.regN>=.7)f.push('applique les régulations annoncées');else if(a2.regN)dif.push('appliquer d\'une séance à l\'autre ce qu\'il/elle annonce');
   if(a2.jusN&&a2.jus/a2.jusN>=.7)f.push('analyse juste de ses ressentis');else if(a2.jusN)dif.push('relier ses ressentis aux attendus du mobile');
-  {let ok=0,n=0;S_AFL.forEach(S=>{const mob=mobDe(E,S);exosReal(E.seances[S]||{}).forEach(([,x])=>{const r=x.ressenti||{};if(!mob||!r.note||typeof coherence!=='function')return;const c=coherence(mob,+r.note,r.sens);if(c){n++;if(c.ok)ok++}})});
-   if(n>=4){if(ok/n>=.7)f.push('charges bien ajustées au mobile (ressentis dans la plage visée)');else dif.push('ajuster les charges pour rester dans la plage de ressenti du mobile')}}
+  {let ok=0,n=0;S_AFL.filter(S=>+S.slice(1)>=7).forEach(S=>{const mob=mobDe(E,S);exosReal(E.seances[S]||{}).forEach(([,x])=>{const c=cohDe(mob,x);if(c){n++;if(c.ok)ok++}})});
+   if(n>=4){if(ok/n>=.7)f.push('charges bien ajustées au mobile (réserve et sensation attendues)');else dif.push('ajuster les charges pour garder la réserve du mobile')}}
   {const nr=SIDS.filter(S=>E.recu[S]&&!E.abs[S]).length;if(nr>=7)f.push('carnet tenu avec régularité')}
-  if(a3.con>=3)f.push(`coach investi (${a3.con} conseils${a3.ut?', dont '+a3.ut+' jugés utiles':''})`);if(a3.utN>=3&&a3.ut/a3.utN<.4)dif.push('donner des conseils plus précis à son partenaire');else dif.push('conseiller davantage son partenaire');
+  if(a3.con>=3)f.push(`coach investi (${a3.con} conseils${a3.ut?', dont '+a3.ut+' jugés utiles':''})`);if(a3.utN>=3&&a3.ut/a3.utN<.4)dif.push('donner des conseils plus précis à son partenaire');else if(a3.con*3<Math.max(1,a3.vus))dif.push('conseiller davantage son partenaire');   /* v3.14 : plus dit à un élève qui conseille déjà */
   const ab=Object.keys(E.abs).length;
   return `${f.length?'Points forts : '+f.join(', ')+'. ':''}${dif.length?'À travailler : '+dif.join(', ')+'. ':''}${ab?ab+' absence(s). ':''}`.trim()}
 function bilanS8(k){const E=DB.eleves[k],N=DB.notes[k]=DB.notes[k]||{};const a2=E?indicAFL2(E):{},a3=E?indicAFL3(E):{};
@@ -1013,10 +1020,10 @@ function exporter(type){const c=classeCourante();if(!c)return toast('Choisissez 
   if(type==='notes'){const L=[['Classe','Élève','Répartition AFL2/AFL3','AFL1 Produire','AFL1 Analyser','AFL1 /12','AFL2','AFL3','Total /20','Contrôle','Justification AFL2','Justification AFL3','Appréciation']];
     K.forEach(k=>{const N=DB.notes[k]||{},E=DB.eleves[k],t=totalDe(k);L.push([c,nomDeK(k),repDe(k),N.prod,N.anal,num(N.prod)!=null&&num(N.anal)!=null?+N.prod+ +N.anal:'',N.a2,N.a3,t.tot,t.err,E?indicAFL2(E).faits:'',E?indicAFL3(E).faits:'',N.appr||''])});
     return telecharger('muscu_notes_'+f+'_'+j+'.csv',csv(L),'text/csv')}
-  if(type==='saisies'){const L=[['Classe','Élève','Séance','Date','Binôme','Absent','Exercice','Séries','Répétitions','Charge','Ressenti /10','Mot','Réserve','La prochaine fois','Pourquoi','Coach','Conseil reçu','Bilan']];
+  if(type==='saisies'){const L=[['Classe','Élève','Séance','Date','Binôme','Absent','Exercice','Séries','Répétitions','Charge','Ressenti /10 (avant v4)','Sensation','Réserve','Conformité','La prochaine fois','Pourquoi','Coach','Conseil reçu','Bilan']];
     K.forEach(k=>{const E=DB.eleves[k];if(!E)return;SIDS.forEach(S=>{if(!E.recu[S]&&!E.abs[S])return;const d=E.seances[S]||{},b=d.bilan,bin=((E.recu[S]||{}).bin||[]).filter(n=>norm(n)!==norm(E.nom)).join(', '),bt=b?['obj','cons','vecu','reg','sur','role'].map(q=>bilanLibP(q,b[q])).filter(Boolean).join(' · '):'';
-      const ex=exosReal(d);if(!ex.length)L.push([c,E.nom,S,(E.recu[S]||{}).date,bin,E.abs[S]?'oui':'','','','','','','','','','','','',bt]);
-      ex.forEach(([at,x])=>{const nx=x.next||{},av=x.avis||{};L.push([c,E.nom,S,(E.recu[S]||{}).date,bin,'',nomA(at),x.real.series,x.real.reps,x.real.charge,x.ressenti&&x.ressenti.note,x.ressenti&&x.ressenti.mot,(RIR_Q.find(q=>q[0]===x.rir)||[])[1],(NEXT_Q.find(q=>q[0]===nx.c)||[])[1],nx.pq,av.par,av.conseil,bt])})})});
+      const ex=exosReal(d);if(!ex.length)L.push([c,E.nom,S,(E.recu[S]||{}).date,bin,E.abs[S]?'oui':'','','','','','','','','','','','','',bt]);
+      ex.forEach(([at,x])=>{const nx=x.next||{},av=x.avis||{};L.push([c,E.nom,S,(E.recu[S]||{}).date,bin,'',nomA(at),x.real.series,x.real.reps,x.real.charge,x.ressenti&&x.ressenti.note,libSens((x.ressenti||{}).sens),libRirP(x.rir),(c2=>!c2?'':c2.stop?'douleur':c2.ok?'conforme':c2.sens>0?'trop facile':c2.sens<0?'trop dur':'autre sensation')(cohDe(mobDe(E,S),x)),(NEXT_Q.find(q=>q[0]===nx.c)||[])[1],nx.pq,av.par,av.conseil,bt])})})});
     return telecharger('muscu_saisies_'+f+'_'+j+'.csv',csv(L),'text/csv')}
   if(type==='json'){const o={app:'musculation-prof',v:7,classe:c,exporte:new Date().toISOString(),cfg:DB.cfg,eleves:Object.fromEntries(K.filter(k=>DB.eleves[k]).map(k=>[k,DB.eleves[k]])),notes:Object.fromEntries(K.filter(k=>DB.notes[k]).map(k=>[k,DB.notes[k]]))};
     return telecharger('muscu_classe_'+f+'_'+j+'.json',JSON.stringify(o,null,1))}
@@ -1080,7 +1087,7 @@ function demoGenerer(){
             l.forEach(at=>{const r=rmDe[nom][at]||{cm:10},pct=(M.pct?M.pct[0]:60),ch=Math.round(r.cm*pct/100),reps=mob==='tonif'?15:mob==='volume'?10:5;
               const sens=rnd()<q?0:pick([1,-1]),rir=mob==='volume'?(sens===0?'12':sens>0?'5':'0'):(sens===0?'34':sens>0?'5':'12');
               const nc=rnd()<q?(sens>0?pick(['chargeP','reps']):sens<0?'chargeM':'garde'):pick(['garde','serie','posture']);
-              const x={real:{series:3+(rnd()<.3?1:0),reps,charge:ch+(n>=7&&n===8&&q>.5?2:0)},ressenti:{note:4+Math.floor(rnd()*5),mot:pick(['ça brûle','léger','ça gonfle','chaud','dur'])},rir,next:{c:nc,pq:rnd()<q?pick(['trop facile en fin de série','je compense avec le dos','je finis avec 1 rép. en réserve']):''}};
+              const x={real:{series:3+(rnd()<.3?1:0),reps,charge:ch+(n>=7&&n===8&&q>.5?2:0)},ressenti:{sens:rnd()<.75?M.sensation:pick(['locale','brulure','tension','rien'])},rir,next:{c:nc,pq:rnd()<q?pick(['trop facile en fin de série','je compense avec le dos','je finis avec 1 rép. en réserve']):''}};
               const p=L[i===a?b:a],pi=i===a?b:a;if(!(abs[S]||[]).includes(pi)&&rnd()<prof[pi].coach)x.avis={par:p,cle:rnd()<.6?'1':'0',signes:rnd()<.3?['Dos qui s\'arrondit ou se creuse']:[],conseil:rnd()<prof[pi].coach?pick(['Ralentis la descente','Garde le dos plat','Monte la charge la prochaine fois','Souffle à la poussée']):'',propres:n>=6?Math.floor(8+rnd()*5):null,obj:n>=7&&rnd()<.5?{k:'reps',v:12}:null};
               if(n>4&&rnd()<.7)x.aide=rnd()<.7?'1':'0';D.exos[at]=x});
             D.bilan={obj:pick(['oui','oui','partiel','non']),cons:pick(['oui','partiel']),vecu:pick(['adapte','adapte','dur','facile']),reg:pick(['garder','plus','moins','tech']),role:pick(['coach','obs','pareur'])};if(['plus','moins'].includes(D.bilan.reg))D.bilan.sur=pick(['charge','reps','recup'])}}
